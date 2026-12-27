@@ -74,7 +74,7 @@ private data class AlbumChoice(val bucket: String, val count: Int)
 
 /**
  * Swipe review on the phone itself: pick an album, then go through its photos one at a time.
- * Swipe left = mark for trash, right = keep. Nothing is trashed until Finish, and then Android asks
+ * Swipe left = keep, right = mark for trash. Nothing is trashed until Finish, and then Android asks
  * for confirmation through the same system dialog the web dashboard uses.
  */
 @Composable
@@ -151,7 +151,7 @@ private fun AlbumChooser(photos: List<Photo>, kept: Set<Long>, onPick: (String?)
             TextButton(onClick = onClose) { Text("Close") }
         }
         Text(
-            "Pick an album. Swipe left to mark a photo for the trash, right to keep it. " +
+            "Pick an album. Swipe left to keep a photo, right to mark it for the trash. " +
                 "Nothing is moved until you tap Finish.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,7 +232,7 @@ private fun ReviewScreen(queue: List<Photo>, store: MediaStorePhotoStore, prefs:
         if (!flying && session.current != null) {
             flying = true
             scope.launch {
-                val target = if (decision == Decision.TRASH) -widthPx * 1.3f else widthPx * 1.3f
+                val target = if (decision == Decision.TRASH) widthPx * 1.3f else -widthPx * 1.3f
                 offsetX.animateTo(target, tween(180))
                 val id = session.decide(decision)
                 if (id != null && decision == Decision.KEEP) prefs.markKept(id)
@@ -287,7 +287,7 @@ private fun ReviewScreen(queue: List<Photo>, store: MediaStorePhotoStore, prefs:
                         detectDragGestures(
                             onDragEnd = {
                                 if (abs(offsetX.value) > widthPx * SWIPE_FRACTION) {
-                                    decide(if (offsetX.value < 0) Decision.TRASH else Decision.KEEP)
+                                    decide(if (offsetX.value > 0) Decision.TRASH else Decision.KEEP)
                                 } else {
                                     scope.launch { offsetX.animateTo(0f, tween(150)) }
                                 }
@@ -321,9 +321,9 @@ private fun ReviewScreen(queue: List<Photo>, store: MediaStorePhotoStore, prefs:
                     fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
+                        .align(Alignment.TopStart)
                         .padding(16.dp)
-                        .alpha(if (offsetX.value < 0) strength else 0f),
+                        .alpha(if (offsetX.value > 0) strength else 0f),
                 )
                 Text(
                     "KEEP",
@@ -331,9 +331,9 @@ private fun ReviewScreen(queue: List<Photo>, store: MediaStorePhotoStore, prefs:
                     fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.TopEnd)
                         .padding(16.dp)
-                        .alpha(if (offsetX.value > 0) strength else 0f),
+                        .alpha(if (offsetX.value < 0) strength else 0f),
                 )
             }
             Row(
@@ -341,12 +341,12 @@ private fun ReviewScreen(queue: List<Photo>, store: MediaStorePhotoStore, prefs:
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                OutlinedButton(onClick = { decide(Decision.TRASH) }, modifier = Modifier.weight(1f)) { Text("Trash") }
-                TextButton(onClick = undo, enabled = session.canUndo) { Text("Undo") }
                 Button(onClick = { decide(Decision.KEEP) }, modifier = Modifier.weight(1f)) { Text("Keep") }
+                TextButton(onClick = undo, enabled = session.canUndo) { Text("Undo") }
+                OutlinedButton(onClick = { decide(Decision.TRASH) }, modifier = Modifier.weight(1f)) { Text("Trash") }
             }
             Text(
-                "Swipe left to trash, right to keep. Nothing is moved until Finish.",
+                "Swipe left to keep, right to trash. Nothing is moved until Finish.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

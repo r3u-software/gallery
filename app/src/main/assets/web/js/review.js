@@ -1,4 +1,4 @@
-// Swipe review: look at photos one at a time. Swipe (or drag) left = mark for trash, right = keep.
+// Swipe review: look at photos one at a time. Swipe (or drag) left = keep, right = mark for trash.
 // Nothing is deleted until Finish is confirmed, and that goes through the normal trash flow
 // (browser confirm, then Android's own dialog on the phone). Kept photos are remembered in this
 // browser so the next review of the same album skips them.
@@ -175,7 +175,7 @@ export class Review {
     const item = this.current;
     if (!item || this.busy) return;
     this.busy = true;
-    const dir = action === 'trash' ? -1 : 1;
+    const dir = action === 'trash' ? 1 : -1;
     this.card.style.transition = 'transform 0.22s ease-out, opacity 0.22s ease-out';
     this.card.style.transform = `translateX(${dir * (this.stage.clientWidth || 600)}px) rotate(${dir * 14}deg)`;
     this.card.style.opacity = '0';
@@ -245,8 +245,8 @@ export class Review {
     const dy = (e.clientY - this.drag.y) * 0.25;
     this.card.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 30}deg)`;
     const strength = Math.min(1, Math.abs(dx) / THRESHOLD);
-    this.badgeNo.style.opacity = dx < 0 ? String(strength) : '0';
-    this.badgeYes.style.opacity = dx > 0 ? String(strength) : '0';
+    this.badgeNo.style.opacity = dx > 0 ? String(strength) : '0';
+    this.badgeYes.style.opacity = dx < 0 ? String(strength) : '0';
   }
 
   onUp(e, cancelled = false) {
@@ -254,7 +254,7 @@ export class Review {
     const dx = this.drag.dx;
     this.drag = null;
     if (!cancelled && Math.abs(dx) >= THRESHOLD) {
-      this.decide(dx < 0 ? 'trash' : 'keep');
+      this.decide(dx > 0 ? 'trash' : 'keep');
       return;
     }
     this.resetCard();
@@ -266,8 +266,8 @@ export class Review {
   onKey(e) {
     if (!this.isOpen || document.getElementById('confirm').open || document.getElementById('waiting').open) return;
     switch (e.key) {
-      case 'ArrowLeft': e.preventDefault(); this.decide('trash'); return;
-      case 'ArrowRight': e.preventDefault(); this.decide('keep'); return;
+      case 'ArrowLeft': e.preventDefault(); this.decide('keep'); return;
+      case 'ArrowRight': e.preventDefault(); this.decide('trash'); return;
       case 'Backspace': case 'z': case 'Z': e.preventDefault(); this.undo(); return;
       case 'Escape': e.preventDefault(); e.stopPropagation(); this.requestClose(); return;
       case 'Tab': this.trapFocus(e); return;

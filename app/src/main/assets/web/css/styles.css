@@ -211,8 +211,8 @@ main { padding: 8px clamp(8px, 2vw, 20px) 120px; min-height: calc(100vh - var(--
   position: absolute; top: 18px; padding: 6px 16px; border: 4px solid; border-radius: 10px; font-size: 28px; font-weight: 800;
   letter-spacing: 0.08em; opacity: 0; pointer-events: none; background: rgba(0, 0, 0, 0.35);
 }
-.rv-no { right: 18px; color: #ff6b6b; border-color: #ff6b6b; transform: rotate(10deg); }
-.rv-yes { left: 18px; color: #3ddc97; border-color: #3ddc97; transform: rotate(-10deg); }
+.rv-no { left: 18px; color: #ff6b6b; border-color: #ff6b6b; transform: rotate(-10deg); }
+.rv-yes { right: 18px; color: #3ddc97; border-color: #3ddc97; transform: rotate(10deg); }
 .rv-done { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; }
 .rv-done[hidden], .rv-card[hidden] { display: none; }
 .rv-actions { display: flex; justify-content: center; gap: 12px; padding: 12px; }
