@@ -57,6 +57,7 @@ class MainActivity : FragmentActivity() {
     private val vm: MainViewModel by viewModels()
     private var screen by mutableStateOf(Screen.Checking)
     private var showSettings by mutableStateOf(false)
+    private var showReview by mutableStateOf(false)
     private var changingPasscode by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
 
@@ -163,6 +164,7 @@ class MainActivity : FragmentActivity() {
                     },
                     onCancel = { changingPasscode = false },
                 )
+                showReview -> SwipeReviewFlow(onClose = { showReview = false })
                 showSettings -> SettingsContent()
                 else -> ServerContent()
             }
@@ -177,6 +179,7 @@ class MainActivity : FragmentActivity() {
                 onCopy = { copyLink(s.url) },
                 onSettings = { showSettings = true },
                 onStop = { GalleryService.stop(this) },
+                onReview = { showReview = true },
             )
             ServerState.Starting -> StartingScreen()
             ServerState.NoWifi -> NoWifiScreen()
