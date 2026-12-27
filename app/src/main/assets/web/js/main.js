@@ -3,6 +3,7 @@
 import { onUnauthorized, onLocked, onNetworkError, getSession, login, logout, getJSON, ApiError } from './api.js';
 import { shell } from './shell.js';
 import { plural } from './ui.js';
+import './keys.js';
 import { app as photos } from './apps/photos.js';
 import { app as notifications } from './apps/notifications.js';
 import { app as messages } from './apps/messages.js';
