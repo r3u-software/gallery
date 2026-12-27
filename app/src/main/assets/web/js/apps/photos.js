@@ -5,6 +5,7 @@ import { dayKey } from '../layout.js';
 import { Grid } from '../grid.js';
 import { Viewer } from '../viewer.js';
 import { Review } from '../review.js';
+import { Duplicates } from '../duplicates.js';
 import { toast, confirmDialog, plural, fmtCount, el, svgIcon, colorFor } from '../ui.js';
 import { shell } from '../shell.js';
 
@@ -32,6 +33,7 @@ const S = {
 let grid;
 let viewer;
 let review;
+let duplicates;
 
 const FILTER_TITLES = { all: 'All photos', screenshots: 'Screenshots', large: 'Large files (over 5 MB)' };
 
@@ -291,8 +293,10 @@ export const app = {
     });
     app.review = review;
 
+    duplicates = new Duplicates({ onReview: (items) => review.open(items) });
+
     document.addEventListener('keydown', (e) => {
-      if (shell.active !== app || viewer.isOpen || review.isOpen || $('confirm').open || $('waiting').open) return;
+      if (shell.active !== app || viewer.isOpen || review.isOpen || duplicates.isOpen || $('confirm').open || $('waiting').open) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       if (e.key === 'Escape' && S.selected.size) {
         clearSelection();
@@ -358,6 +362,7 @@ export const app = {
         label: 'Review',
         items: [
           { type: 'btn', label: 'Swipe review', icon: 'checksq', disabled: !S.items.length, run: () => review.open() },
+          { type: 'btn', label: 'Likely duplicates', icon: 'copy', run: () => duplicates.open() },
         ],
       },
       {
