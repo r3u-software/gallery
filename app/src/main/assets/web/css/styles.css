@@ -190,6 +190,35 @@ main { padding: 8px clamp(8px, 2vw, 20px) 120px; min-height: calc(100vh - var(--
 .selbar-count { font-weight: 650; font-variant-numeric: tabular-nums; margin-right: 6px; white-space: nowrap; }
 .selbar .btn { border-radius: 999px; padding: 8px 14px; white-space: nowrap; }
 
+/* ---------- swipe review ---------- */
+.review {
+  position: fixed; inset: 0; z-index: 55; background: rgba(8, 8, 10, 0.97); color: #f2f2f4;
+  display: flex; flex-direction: column; overscroll-behavior: contain; animation: fade-in 0.2s ease-out;
+}
+.review .btn.ghost { color: #f2f2f4; border-color: rgba(255, 255, 255, 0.25); background: transparent; }
+.review .btn.ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.review .btn:not(.ghost):not(.danger) { background: #f2f2f4; color: #111; box-shadow: none; }
+.review .btn:not(.ghost):not(.danger).rv-keepbtn { background: var(--ok); color: #fff; }
+.rv-top { display: flex; align-items: center; gap: 12px; padding: 10px clamp(10px, 2vw, 20px); flex-wrap: wrap; }
+.rv-title { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.rv-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
+.rv-pos, .rv-stats { font-size: 13px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.rv-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+.rv-card { position: absolute; inset: 12px clamp(12px, 8vw, 120px); will-change: transform; }
+.rv-card img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; -webkit-user-drag: none; pointer-events: none; }
+.rv-card img.placeholder { filter: blur(6px); opacity: 0.85; }
+.rv-badge {
+  position: absolute; top: 18px; padding: 6px 16px; border: 4px solid; border-radius: 10px; font-size: 28px; font-weight: 800;
+  letter-spacing: 0.08em; opacity: 0; pointer-events: none; background: rgba(0, 0, 0, 0.35);
+}
+.rv-no { right: 18px; color: #ff6b6b; border-color: #ff6b6b; transform: rotate(10deg); }
+.rv-yes { left: 18px; color: #3ddc97; border-color: #3ddc97; transform: rotate(-10deg); }
+.rv-done { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; }
+.rv-done[hidden], .rv-card[hidden] { display: none; }
+.rv-actions { display: flex; justify-content: center; gap: 12px; padding: 12px; }
+.rv-actions .btn { min-width: 104px; justify-content: center; }
+.rv-hint { margin: 0; padding: 0 16px 14px; text-align: center; font-size: 13px; opacity: 0.65; }
+
 /* ---------- viewer ---------- */
 .viewer {
   position: fixed; inset: 0; z-index: 50; background: rgba(8, 8, 10, 0.94); color: #f2f2f4;

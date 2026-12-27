@@ -4,6 +4,7 @@ import { fetchPage, fetchAlbums, requestTrash, trashStatus, downloadIds, ApiErro
 import { dayKey } from '../layout.js';
 import { Grid } from '../grid.js';
 import { Viewer } from '../viewer.js';
+import { Review } from '../review.js';
 import { toast, confirmDialog, plural, fmtCount, el, svgIcon, colorFor } from '../ui.js';
 import { shell } from '../shell.js';
 
@@ -30,6 +31,7 @@ const S = {
 
 let grid;
 let viewer;
+let review;
 
 const FILTER_TITLES = { all: 'All photos', screenshots: 'Screenshots', large: 'Large files (over 5 MB)' };
 
@@ -203,16 +205,20 @@ async function waitForPhone(cancelToken, maxMs = 150_000) {
   return 'timeout';
 }
 
-async function trashSelected() {
-  const ids = [...S.selected];
-  if (!ids.length || S.trashBusy) return;
+function trashSelected() {
+  return trashIds([...S.selected]);
+}
+
+/** Confirm, ask the phone, wait for Android's own dialog. Resolves true only when the photos were moved to trash. */
+async function trashIds(ids) {
+  if (!ids.length || S.trashBusy) return false;
 
   const ok = await confirmDialog({
     title: `Move ${plural(ids.length, 'photo', 'photos')} to trash?`,
     text: "You'll be asked to confirm on your phone next. Android keeps trashed photos for 30 days, so they can be restored there.",
     okLabel: 'Move to trash',
   });
-  if (!ok) return;
+  if (!ok) return false;
 
   S.trashBusy = true;
   try {
@@ -220,7 +226,7 @@ async function trashSelected() {
       await requestTrash(ids);
     } catch (err) {
       if (!(err instanceof ApiError && [401, 423].includes(err.status))) toast("Couldn't reach your phone. Nothing was moved.", { kind: 'error' });
-      return;
+      return false;
     }
 
     const dlg = $('waiting');
@@ -242,6 +248,7 @@ async function trashSelected() {
         loadAlbums();
       });
       toast(`Moved ${plural(ids.length, 'photo', 'photos')} to trash`);
+      return true;
     } else if (result === 'denied') {
       toast('Nothing was moved: the request was declined on your phone.');
     } else if (result === 'timeout') {
@@ -249,6 +256,7 @@ async function trashSelected() {
     } else {
       toast('Stopped waiting. If you confirm on the phone later, refresh to update.', { timeout: 7000 });
     }
+    return false;
   } finally {
     S.trashBusy = false;
   }
@@ -276,8 +284,15 @@ export const app = {
     });
     app.viewer = viewer;
 
+    review = new Review({
+      getItems: () => S.items,
+      trash: trashIds,
+      onClose: () => shell.refreshRibbon(),
+    });
+    app.review = review;
+
     document.addEventListener('keydown', (e) => {
-      if (shell.active !== app || viewer.isOpen || $('confirm').open || $('waiting').open) return;
+      if (shell.active !== app || viewer.isOpen || review.isOpen || $('confirm').open || $('waiting').open) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       if (e.key === 'Escape' && S.selected.size) {
         clearSelection();
@@ -337,6 +352,12 @@ export const app = {
         items: [
           { type: 'btn', label: 'Download', icon: 'download', disabled: !n, run: downloadSelected },
           { type: 'btn', label: 'Move to trash', icon: 'trash', danger: true, disabled: !n, run: trashSelected },
+        ],
+      },
+      {
+        label: 'Review',
+        items: [
+          { type: 'btn', label: 'Swipe review', icon: 'checksq', disabled: !S.items.length, run: () => review.open() },
         ],
       },
       {

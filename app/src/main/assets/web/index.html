@@ -185,6 +185,36 @@
     </div>
   </div>
 
+  <!-- Swipe review: one photo at a time, left = trash, right = keep -->
+  <div class="review" id="review" role="dialog" aria-modal="true" aria-label="Swipe review" hidden>
+    <div class="rv-top">
+      <div class="rv-title">
+        <span class="rv-name" id="rvName"></span>
+        <span class="rv-pos" id="rvPos"></span>
+      </div>
+      <span class="rv-stats" id="rvStats" aria-live="polite"></span>
+      <button type="button" class="btn" id="rvFinish">Finish</button>
+      <button type="button" class="icon-btn" id="rvClose" aria-label="Close review" title="Close (Esc)">&#10005;</button>
+    </div>
+    <div class="rv-stage" id="rvStage">
+      <div class="rv-card" id="rvCard">
+        <img id="rvImg" alt="" draggable="false">
+        <div class="rv-badge rv-no">TRASH</div>
+        <div class="rv-badge rv-yes">KEEP</div>
+      </div>
+      <div class="rv-done" id="rvDone" hidden>
+        <p id="rvDoneText"></p>
+        <button type="button" class="btn ghost" id="rvDoneClose">Close review</button>
+      </div>
+    </div>
+    <div class="rv-actions">
+      <button type="button" class="btn danger" id="rvNo" title="Trash (left arrow)">&#10005; Trash</button>
+      <button type="button" class="btn ghost" id="rvUndo" title="Undo (Backspace)">Undo</button>
+      <button type="button" class="btn rv-keepbtn" id="rvYes" title="Keep (right arrow)">&#10003; Keep</button>
+    </div>
+    <p class="rv-hint">Swipe or drag left to trash, right to keep. Arrow keys work too. Nothing is moved until you tap Finish.</p>
+  </div>
+
   <!-- Confirm (trash and other destructive actions) -->
   <dialog id="confirm" class="modal" aria-labelledby="confirmTitle">
     <form method="dialog">
