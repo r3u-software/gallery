@@ -45,7 +45,7 @@ function renderCard() {
   const box = $('contactCard');
   box.replaceChildren();
   if (!S.permission) {
-    box.append(emptyState('Contacts are off', 'On the phone, open R3U | Phone Link, then Features and passcode, switch on Contacts and allow access.'));
+    box.append(emptyState('Contacts are off', 'On the phone, open ATD Link, then Features and passcode, switch on Contacts and allow access.'));
     return;
   }
   const c = current();

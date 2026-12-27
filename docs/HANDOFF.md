@@ -1,5 +1,8 @@
 # Handoff: where R3U | Phone Link stands, what was decided, and how to carry on
 
+> **Rename (2026-12-27):** the product is now **ATD Link** (Android to Desktop), formerly "R3U | Phone Link". R3U stays as the developer signature, not part of the product name. The name is provisional: it has had no formal trademark, domain or Play Store check, so rename if anyone objects. The Android package id is still the placeholder `com.example.gallery` (changing it makes Android treat the app as a new install, so it is a separate, deliberate step). Old names still appear in the Apps Script files and Drive folder names, which are deployed separately.
+
+
 Read this first when you pick the project up in a new session, so nothing already settled gets asked again.
 It deliberately holds **no secrets and no personal data** (the repos are public). Things that live outside the
 repo are listed in "What is not in this repo".

@@ -70,7 +70,7 @@ function renderClip() {
     copy.hidden = false;
     copy.onclick = () => copyText(text);
   } else {
-    p.textContent = 'Nothing shared yet. Share text to R3U | Phone Link on the phone.';
+    p.textContent = 'Nothing shared yet. Share text to ATD Link on the phone.';
     copy.hidden = true;
   }
 }
@@ -147,7 +147,7 @@ export const app = {
       return b;
     };
     c.append(item('Files', 'folder', S.files.length, 'files'), item('Clipboard', 'copy', null, 'clip'));
-    c.append(el('div', 'pane-note', 'Drag files onto the page to put them on the phone. Share a file or text to R3U | Phone Link on the phone to get it here.'));
+    c.append(el('div', 'pane-note', 'Drag files onto the page to put them on the phone. Share a file or text to ATD Link on the phone to get it here.'));
   },
 
   commands() {
