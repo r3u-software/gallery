@@ -11,7 +11,22 @@ data class BackupConfig(
     val photos: Boolean = true,
     val videos: Boolean = true,
     val wifiOnly: Boolean = true,
+    /** Which phone this is, so the script can keep each phone's backup in its own folder. Empty for an older script. */
+    val deviceId: String = "",
+    /** The phone's model, used only to name its folder. */
+    val deviceName: String = "",
 )
+
+/** A stable, private ID for this phone. It is a hash, so the phone's real Android ID is never sent anywhere. */
+object DeviceId {
+    /** 16 hex characters from [androidId]; null when the phone doesn't give one. */
+    fun from(androidId: String?): String? {
+        val raw = androidId?.trim().orEmpty()
+        if (raw.isEmpty() || raw == "9774d56d682e549c") return null // empty, or the well-known broken emulator value
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest("r3u-backup:$raw".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }.take(16)
+    }
+}
 
 enum class MediaKind(val tag: String) { IMAGE("i"), VIDEO("v") }
 

@@ -4,6 +4,10 @@
  * Your phone asks this script for an upload slot in your Drive folder, then sends each photo or video
  * straight to Google. The files never pass through this script. Nothing is kept here except a short cache.
  *
+ * Several phones can use one script. Each phone gets its own sub-folder, named after its model and the start of
+ * its device ID, so backups from different phones never mix. Nothing already in Drive is ever moved: files that
+ * were backed up before this change stay where they are, in the main folder.
+ *
  * Set the two values below, then deploy it as a web app (Execute as: Me, Who has access: Anyone).
  * The page at https://r3u-software.github.io/gallery/backup.html fills them in for you.
  */
@@ -53,7 +57,8 @@ function init(req) {
   const mime = String(req.mime || 'application/octet-stream');
   if (!name || !(size > 0)) return reply({ ok: false, error: 'bad_request' });
 
-  const parent = ALBUM_SUBFOLDERS ? albumFolder(cleanName(req.album) || 'Other') : FOLDER_ID;
+  const root = rootFor(req);
+  const parent = ALBUM_SUBFOLDERS ? albumFolder(cleanName(req.album) || 'Other', root) : root;
   const taken = Number(req.modified);
   if (alreadyThere(parent, name, size, taken)) return reply({ ok: true, exists: true });
 
@@ -95,15 +100,28 @@ function alreadyThere(parent, name, size, taken) {
   });
 }
 
-function albumFolder(album) {
+// Where this phone's files go. A request without a device ID (an older app) keeps using FOLDER_ID itself.
+function rootFor(req) {
+  const id = String(req.deviceId || '');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return FOLDER_ID;
+  const model = cleanName(req.deviceName).replace(/[\/\\]/g, ' ').trim() || 'Phone';
+  return childFolder(model + ' - ' + id.slice(0, 8), FOLDER_ID);
+}
+
+function albumFolder(album, root) {
+  return childFolder(album, root || FOLDER_ID);
+}
+
+// The folder called [name] inside [parent], created once and remembered.
+function childFolder(name, parent) {
   const cache = CacheService.getScriptCache();
-  const key = 'album:' + digest(album);
+  const key = 'dir:' + digest(parent + '/' + name);
   const hit = cache.get(key);
   if (hit) return hit;
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const q = "mimeType = '" + FOLDER_MIME + "' and name = '" + esc(album) + "' and '" + FOLDER_ID + "' in parents and trashed = false";
+    const q = "mimeType = '" + FOLDER_MIME + "' and name = '" + esc(name) + "' and '" + parent + "' in parents and trashed = false";
     const found = driveGet(DRIVE_FILES + '?q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('files(id)') + '&pageSize=1');
     let id = found.files && found.files.length ? found.files[0].id : '';
     if (!id) {
@@ -111,10 +129,10 @@ function albumFolder(album) {
         method: 'post',
         contentType: 'application/json; charset=UTF-8',
         headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-        payload: JSON.stringify({ name: album, mimeType: FOLDER_MIME, parents: [FOLDER_ID] }),
+        payload: JSON.stringify({ name: name, mimeType: FOLDER_MIME, parents: [parent] }),
         muteHttpExceptions: true,
       });
-      if (made.getResponseCode() !== 200) throw new Error('could not create the album folder');
+      if (made.getResponseCode() !== 200) throw new Error('could not create the folder');
       id = JSON.parse(made.getContentText()).id;
     }
     cache.put(key, id, 21600);

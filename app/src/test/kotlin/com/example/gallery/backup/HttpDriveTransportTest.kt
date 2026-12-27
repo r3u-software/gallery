@@ -143,6 +143,32 @@ class HttpDriveTransportTest {
     }
 
     @Test
+    fun `init names the phone so the script can give it its own folder`() {
+        val g = fake()
+        val t = HttpDriveTransport(anyLocal())
+        t.init(config(g).copy(deviceId = "0123456789abcdef", deviceName = "Honor \"X7\""), item())
+        val sent = g.scriptRequests.single()
+        assertTrue(sent, sent.contains("\"deviceId\":\"0123456789abcdef\""))
+        assertTrue(sent, sent.contains("\"deviceName\":\"Honor \\\"X7\\\"\""))
+        // an older setup without a device ID sends nothing extra
+        t.init(config(g), item(name = "b.jpg"))
+        assertFalse(g.scriptRequests.last(), g.scriptRequests.last().contains("deviceId"))
+    }
+
+    @Test
+    fun `the device id is a stable private hash`() {
+        val id = DeviceId.from("a1b2c3d4e5f60718")!!
+        assertEquals(16, id.length)
+        assertTrue(id.all { it in "0123456789abcdef" })
+        assertEquals(id, DeviceId.from(" a1b2c3d4e5f60718 "))
+        assertFalse(id.contains("a1b2c3d4"))
+        assertTrue(DeviceId.from("other") != id)
+        assertEquals(null, DeviceId.from(null))
+        assertEquals(null, DeviceId.from(""))
+        assertEquals(null, DeviceId.from("9774d56d682e549c"))
+    }
+
+    @Test
     fun `script answers map to the right kind of result`() {
         val g = fake()
         val t = HttpDriveTransport(anyLocal())

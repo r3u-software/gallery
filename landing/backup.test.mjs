@@ -148,6 +148,39 @@ const photo = { secret: SECRET, action: 'init', name: "O'Brien\\IMG_1.jpg", mime
   assert.deepEqual(drive.uploads[0].meta.parents, [folders.find((f) => f.name === 'Camera').id]);
   assert.deepEqual(drive.uploads[1].meta.parents, drive.uploads[0].meta.parents);
 }
+{ // every phone gets its own folder; an older app (no device ID) keeps the old layout; nothing is moved
+  const { drive, call } = load({ ...base, albums: true });
+  const a = { ...photo, deviceId: 'aaaaaaaa1111', deviceName: 'Honor X7' };
+  const b = { ...photo, deviceId: 'bbbbbbbb2222', deviceName: 'Samsung/A15' };
+  assert.equal(call(a).ok, true);
+  assert.equal(call({ ...a, name: 'IMG_2.jpg' }).ok, true);
+  assert.equal(call(b).ok, true);
+  assert.equal(call({ ...photo, name: 'old.jpg' }).ok, true); // no device ID
+  assert.equal(call({ ...photo, name: 'bad.jpg', deviceId: 'x' }).ok, true); // not a real ID: treated like no ID
+  const folders = drive.files.filter((f) => f.folder);
+  const named = (name, parent) => folders.find((f) => f.name === name && f.parents[0] === parent);
+  const phoneA = named('Honor X7 - aaaaaaaa', FOLDER);
+  const phoneB = named('Samsung A15 - bbbbbbbb', FOLDER);
+  assert.ok(phoneA && phoneB && phoneA.id !== phoneB.id);
+  assert.equal(folders.filter((f) => f.parents[0] === FOLDER).length, 3); // two phones and the old Camera folder
+  const cameraA = named('Camera', phoneA.id);
+  const cameraB = named('Camera', phoneB.id);
+  const cameraOld = named('Camera', FOLDER);
+  assert.ok(cameraA && cameraB && cameraOld);
+  assert.deepEqual(drive.uploads.map((u) => u.meta.parents[0]), [cameraA.id, cameraA.id, cameraB.id, cameraOld.id, cameraOld.id]);
+  // the same photo is only "already there" in the phone that has it
+  const when = new Date(1_700_000_000_000).toISOString();
+  drive.files.push({ id: 'f9', name: 'same.jpg', size: 5, parents: [cameraA.id], modifiedTime: when });
+  const same = { ...photo, name: 'same.jpg', size: 5 };
+  assert.deepEqual(call({ ...same, deviceId: 'aaaaaaaa1111', deviceName: 'Honor X7' }), { ok: true, exists: true });
+  assert.equal(call({ ...same, deviceId: 'bbbbbbbb2222', deviceName: 'Samsung A15' }).exists, undefined);
+}
+{ // without album folders the phone's own folder holds the files directly
+  const { drive, call } = load(base);
+  assert.equal(call({ ...photo, deviceId: 'aaaaaaaa1111', deviceName: 'Honor X7' }).ok, true);
+  const phone = drive.files.find((f) => f.folder && f.name === 'Honor X7 - aaaaaaaa');
+  assert.deepEqual(drive.uploads[0].meta.parents, [phone.id]);
+}
 { // bad input and Drive problems map to codes the phone understands
   const { drive, call } = load(base);
   assert.deepEqual(call({ ...photo, name: '' }), { ok: false, error: 'bad_request' });
