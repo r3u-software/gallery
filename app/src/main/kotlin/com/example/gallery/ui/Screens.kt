@@ -138,7 +138,7 @@ fun NoWifiScreen() = ScreenFrame {
     StatusPill("Not sharing", MaterialTheme.colorScheme.error)
     Spacer(Modifier.height(20.dp))
     Title("Connect to Wi-Fi")
-    Body("Your computer and this phone must be on the same Wi-Fi network. ATD Link will start sharing as soon as you connect.")
+    Body("Your computer and this phone must be on the same Wi-Fi network, such as your home Wi-Fi or this phone’s personal hotspot. ATD Link will start sharing as soon as you connect.")
 }
 
 @Composable
@@ -171,6 +171,7 @@ fun RunningScreen(
     Spacer(Modifier.height(20.dp))
     Title("ATD Link")
     Body("Pair your computer once, then it finds this phone by itself.")
+    Body("Use it on your home Wi-Fi or your phone’s personal hotspot only. The connection is not encrypted, so avoid public or shared Wi-Fi.")
 
     Spacer(Modifier.height(18.dp))
     Button(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text("Activate pairing") }
