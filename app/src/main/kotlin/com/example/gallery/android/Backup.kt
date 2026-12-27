@@ -13,8 +13,10 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.BatteryManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.Constraints
@@ -33,6 +35,7 @@ import com.example.gallery.backup.BackupItem
 import com.example.gallery.backup.BackupLedger
 import com.example.gallery.backup.BackupRules
 import com.example.gallery.backup.BackupSource
+import com.example.gallery.backup.DeviceId
 import com.example.gallery.backup.HttpDriveTransport
 import com.example.gallery.backup.MediaKind
 import com.example.gallery.backup.RunResult
@@ -55,7 +58,21 @@ object BackupAndroid {
 
 /** The script address, secret and options. App-private storage; the secret is never sent to the browser. */
 class BackupPrefs(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("backup", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("backup", Context.MODE_PRIVATE)
+
+    /** Same on every start and after a reinstall (the Android ID follows the app's signing key), so the phone keeps one folder. */
+    private fun deviceId(): String {
+        val fromPhone = try {
+            DeviceId.from(Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID))
+        } catch (_: Exception) {
+            null
+        }
+        if (fromPhone != null) return fromPhone
+        // No usable Android ID: make one and keep it.
+        return prefs.getString(KEY_DEVICE, null)?.takeIf { it.isNotBlank() }
+            ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also { prefs.edit().putString(KEY_DEVICE, it).apply() }
+    }
 
     private val savedUrl: String? get() = prefs.getString(KEY_URL, null)?.takeIf { it.isNotBlank() }
     private val savedSecret: String? get() = prefs.getString(KEY_SECRET, null)?.takeIf { it.isNotBlank() }
@@ -83,7 +100,7 @@ class BackupPrefs(context: Context) {
             builtIn() -> builtInUrl!! to builtInSecret!!
             else -> return null
         }
-        return BackupConfig(u, s, photos, videos, wifiOnly)
+        return BackupConfig(u, s, photos, videos, wifiOnly, deviceId(), Build.MODEL.orEmpty().take(40))
     }
 
     fun save(url: String?, secret: String?, photos: Boolean, videos: Boolean, wifiOnly: Boolean) {
@@ -106,18 +123,26 @@ class BackupPrefs(context: Context) {
         const val KEY_PHOTOS = "photos"
         const val KEY_VIDEOS = "videos"
         const val KEY_WIFI = "wifi"
+        const val KEY_DEVICE = "device"
     }
 }
 
 /** Remembers what is in Drive already, and the upload session of a file that was interrupted. */
 class SqliteBackupLedger(context: Context) : BackupLedger {
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "backup.db", null, 1) {
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "backup.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE done (k TEXT PRIMARY KEY)")
             db.execSQL("CREATE TABLE session (k TEXT PRIMARY KEY, uri TEXT NOT NULL)")
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        // Version 2 moved every phone's backup into a folder of its own. What the app remembered as "already in
+        // Drive" referred to the old place, so forget it once: everything is backed up again into the new folder.
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 2) {
+                db.execSQL("DELETE FROM done")
+                db.execSQL("DELETE FROM session")
+            }
+        }
     }
 
     override fun doneKeys(): Set<String> {

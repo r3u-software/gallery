@@ -25,9 +25,14 @@ class HttpDriveTransport(
     }
 
     override fun init(config: BackupConfig, item: BackupItem): InitResult {
+        val device = if (config.deviceId.isNotBlank()) {
+            ",\"deviceId\":${Json.str(config.deviceId)},\"deviceName\":${Json.str(config.deviceName)}"
+        } else {
+            ""
+        }
         val body = "{\"secret\":${Json.str(config.secret)},\"action\":\"init\",\"name\":${Json.str(item.name)}," +
             "\"mime\":${Json.str(item.mime)},\"size\":${item.size},\"album\":${Json.str(item.album)}," +
-            "\"modified\":${if (item.takenMs > 0) item.takenMs else item.modifiedMs}}"
+            "\"modified\":${if (item.takenMs > 0) item.takenMs else item.modifiedMs}$device}"
         val reply = try {
             postScript(config.url, body)
         } catch (e: IOException) {
