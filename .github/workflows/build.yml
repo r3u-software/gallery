@@ -38,6 +38,8 @@ jobs:
         run: |
           node landing/validate.test.mjs
           node landing/backup.test.mjs
+          node landing/pair.test.mjs
+          node --test pairing/apps-script/pairing.test.mjs
 
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest

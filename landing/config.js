@@ -8,4 +8,7 @@ export const CONFIG = {
   // Shown next to the button. Leave empty to hide.
   version: '',
   size: '',
+  // The pairing back end (an Apps Script web app address). The Pages workflow fills it from the
+  // GALLERY_PAIRING_URL repository secret.
+  pairingUrl: '',
 };

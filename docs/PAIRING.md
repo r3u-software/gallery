@@ -57,13 +57,16 @@ Wrong PINs are rate limited per device.
   time, as the Drive backup does today.
 - The local address is a private IP and is low value by itself. The phone still checks the browser key and
   only private-network clients can connect.
-- The pairing page cannot be served from GitHub Pages: Chrome blocks a public secure page from calling a plain
-  HTTP address on the local network.
+- The laptop page is on GitHub Pages (`landing/pair.html`) and only talks to the Apps Script over https. It
+  never calls the phone itself: "Open my phone" is a normal link, and a top-level navigation to a local http
+  address is allowed. The key travels in the URL fragment, which is never sent over the network. The page
+  checks that the phone address is a private IPv4 address before it builds that link.
+- The script serves no page. Its laptop actions (`pair`, `lookup`, `unpair`) need no shared secret because the
+  PIN or the browser key is the credential; the phone actions still need the secret.
 
 ## Open questions
 
-1. **Where does the laptop pairing page live?** It must not be a public GitHub page. Options: a file the
-   owner opens from the laptop, or a page served by the Apps Script itself.
+1. **Where does the laptop pairing page live?** Decided: on GitHub Pages, with Apps Script as the back end only.
 2. **Reuse the existing backup script or a new one?** One script with new actions is simpler, but a separate
    deployment keeps backup and pairing apart.
 3. **Restyle scope.** Match the Android app's theme to the web dashboard (colors, radii, cards, dark mode).
