@@ -158,7 +158,13 @@ fun FailedScreen(message: String) = ScreenFrame {
 }
 
 @Composable
-fun RunningScreen(state: ServerState.Running, onCopy: () -> Unit, onSettings: () -> Unit, onStop: () -> Unit) = ScreenFrame {
+fun RunningScreen(
+    state: ServerState.Running,
+    onCopy: () -> Unit,
+    onSettings: () -> Unit,
+    onStop: () -> Unit,
+    onReview: () -> Unit = {},
+) = ScreenFrame {
     StatusPill("Running", Color(0xFF2E9E5B))
     Spacer(Modifier.height(20.dp))
     Title("Open your gallery")
@@ -193,6 +199,8 @@ fun RunningScreen(state: ServerState.Running, onCopy: () -> Unit, onSettings: ()
 
     Spacer(Modifier.height(14.dp))
     Button(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy link") }
+    Spacer(Modifier.height(10.dp))
+    OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features and passcode") }
     Spacer(Modifier.height(10.dp))

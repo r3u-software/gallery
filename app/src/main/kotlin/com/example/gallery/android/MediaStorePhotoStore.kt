@@ -122,6 +122,13 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
         return bytes
     }
 
+    /** A screen-sized bitmap for the on-phone swipe review (EXIF orientation applied). Null if it can't be read. */
+    fun loadPreview(id: Long, maxSize: Int): Bitmap? = try {
+        resolver.loadThumbnail(uriOf(id), Size(maxSize, maxSize), null)
+    } catch (_: Exception) {
+        null
+    }
+
     override fun renderLarge(id: Long): ByteArray? = try {
         val source = ImageDecoder.createSource(resolver, uriOf(id))
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
