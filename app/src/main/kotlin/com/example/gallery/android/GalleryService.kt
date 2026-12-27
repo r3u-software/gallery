@@ -76,6 +76,7 @@ class GalleryService : Service() {
         running = true
         ServerStateHolder.state = ServerState.Starting
 
+        PairingHub.init(this)
         val store = MediaStorePhotoStore(this)
         val ring = RingProvider(this)
         findProvider = ring
@@ -90,6 +91,7 @@ class GalleryService : Service() {
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
             passcode = PasscodeStore(this),
+            pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },
         )
@@ -115,6 +117,7 @@ class GalleryService : Service() {
         acquireWifiLock()
         tracker = NetworkTracker(this) { newIp -> main.post { onNetwork(newIp) } }.also { it.start() }
         main.postDelayed(watchdog, WATCHDOG_MS)
+        main.postDelayed(pairingTick, PAIRING_REFRESH_MS)
     }
 
     private var store: MediaStorePhotoStore? = null
@@ -155,6 +158,27 @@ class GalleryService : Service() {
             android.util.Log.i("R3U_E2E", "LINK port=$port token=$token") // used by the emulator smoke test only
         }
         updateNotification("Open $address:$port on your computer")
+        syncPairing(address, port)
+    }
+
+    /** Tells the pairing script where this phone is now, then refreshes the paired browsers. Off the main thread. */
+    private fun syncPairing(address: String, port: Int) {
+        if (!PairingHub.configured()) return
+        val app = applicationContext
+        Thread {
+            if (PairingHub.register(app, address, port)) PairingHub.refresh(app)
+        }.start()
+    }
+
+    private val pairingTick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            if (PairingHub.configured()) {
+                val app = applicationContext
+                Thread { PairingHub.refresh(app) }.start()
+            }
+            main.postDelayed(this, PAIRING_REFRESH_MS)
+        }
     }
 
     // ------------------------------------------------------------ server
@@ -246,6 +270,7 @@ class GalleryService : Service() {
         private const val PORT_FIRST = 8080
         private const val PORT_LAST = 8090
         private const val WATCHDOG_MS = 5_000L
+        private const val PAIRING_REFRESH_MS = 60_000L
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, GalleryService::class.java).setAction(ACTION_START))

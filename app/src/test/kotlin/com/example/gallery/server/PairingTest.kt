@@ -49,6 +49,18 @@ class PairingTest {
     }
 
     @Test
+    fun `a paired key can also set the unlock cookie`() {
+        val s = server()
+        val r = s.post("/pair/unlock", "{\"key\":\"$key\"}", cookie = false)
+        assertEquals(200, r.code)
+        val cookie = r.header("Set-Cookie")
+        assertNotNull(cookie)
+        assertTrue(cookie!!.startsWith("${GalleryServer.UNLOCK_COOKIE}="))
+        assertTrue(cookie.contains("HttpOnly"))
+        assertEquals(403, s.post("/pair/unlock", "{\"key\":\"not-a-paired-key-at-all-1234\"}", cookie = false).code)
+    }
+
+    @Test
     fun `an unknown key is rejected and sets no cookie`() {
         val s = server()
         val r = s.post("/pair/login", "{\"key\":\"some-other-key-that-is-long-enough\"}", cookie = false)

@@ -67,7 +67,8 @@ class GalleryServer(
         // Pairing: a tiny page and script, plus one login call that trades a paired browser key for the session cookie.
         if (method == Method.GET && uri == "/pair") return staticFile("/pair.html", method)
         if (method == Method.GET && uri == "/pair.js") return staticFile("/pair.js", method)
-        if (method == Method.POST && uri == "/pair/login") return pairLogin(session)
+        if (method == Method.POST && uri == "/pair/login") return pairLogin(session, unlock = false)
+        if (method == Method.POST && uri == "/pair/unlock") return pairLogin(session, unlock = true)
 
         if (!hasValidCookie(session)) {
             drainBody(session)
@@ -254,7 +255,11 @@ class GalleryServer(
 
     private val pairLimiter = LoginLimiter()
 
-    private fun pairLogin(session: IHTTPSession): Response {
+    /**
+     * Trades a paired browser key for a cookie. `/pair/login` sets the session cookie; `/pair/unlock` sets the
+     * passcode-unlock cookie, so a paired browser does not also have to type the passcode.
+     */
+    private fun pairLogin(session: IHTTPSession, unlock: Boolean): Response {
         val ip = session.remoteIpAddress ?: "unknown"
         val raw = readRaw(session)
         val verifier = services.pairing ?: return json(Status.NOT_FOUND, "{\"error\":\"pairing_unavailable\"}")
@@ -265,8 +270,9 @@ class GalleryServer(
         val key = JsonFields.string(raw, "key").orEmpty()
         if (key.length in 16..200 && verifier.accepts(PairingHash.sha256Hex(key))) {
             pairLimiter.recordSuccess(ip)
+            val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken" else "$COOKIE_NAME=$token"
             return json(Status.OK, "{\"ok\":true}").apply {
-                addHeader("Set-Cookie", "$COOKIE_NAME=$token; Path=/; HttpOnly; SameSite=Strict")
+                addHeader("Set-Cookie", "$cookie; Path=/; HttpOnly; SameSite=Strict")
                 addHeader("Referrer-Policy", "no-referrer")
             }
         }

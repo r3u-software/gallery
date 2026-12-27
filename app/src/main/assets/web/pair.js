@@ -18,13 +18,19 @@
     return;
   }
 
-  fetch('/pair/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: match[1] }),
-    credentials: 'same-origin',
-    cache: 'no-store',
-  })
+  function post(path) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: match[1] }),
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+  }
+
+  // First the session cookie, then the unlock cookie, so a paired browser skips the passcode screen.
+  post('/pair/login')
+    .then(function (res) { return res.ok ? post('/pair/unlock') : res; })
     .then(function (res) {
       if (res.ok) {
         location.replace('/');

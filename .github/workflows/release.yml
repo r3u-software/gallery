@@ -69,6 +69,8 @@ jobs:
           GALLERY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           GALLERY_BACKUP_URL: ${{ secrets.GALLERY_BACKUP_URL }}
           GALLERY_BACKUP_SECRET: ${{ secrets.GALLERY_BACKUP_SECRET }}
+          GALLERY_PAIRING_URL: ${{ secrets.GALLERY_PAIRING_URL }}
+          GALLERY_PAIRING_SECRET: ${{ secrets.GALLERY_PAIRING_SECRET }}
         run: gradle --no-daemon assembleRelease
 
       - name: Verify the APK is signed

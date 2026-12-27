@@ -164,45 +164,56 @@ fun RunningScreen(
     onSettings: () -> Unit,
     onStop: () -> Unit,
     onReview: () -> Unit = {},
+    onPair: () -> Unit = {},
 ) = ScreenFrame {
+    var showBackup by remember { mutableStateOf(false) }
     StatusPill("Running", Color(0xFF2E9E5B))
     Spacer(Modifier.height(20.dp))
-    Title("Open your gallery")
-    Body("On your computer, scan this code or type the link into your browser.")
+    Title("Phone Link")
+    Body("Pair your computer once, then it finds this phone by itself.")
 
-    val qr = remember(state.url) { qrBitmap(state.url) }
-    Image(
-        bitmap = qr.asImageBitmap(),
-        contentDescription = null,
-        modifier = Modifier
-            .size(240.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
-            .padding(10.dp)
-            .semantics { contentDescription = "QR code for the gallery link" },
-    )
-
-    Spacer(Modifier.height(20.dp))
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            state.url,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(14.dp),
-        )
-    }
-
-    Spacer(Modifier.height(14.dp))
-    Button(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy link") }
+    Spacer(Modifier.height(18.dp))
+    Button(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text("Activate pairing") }
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features and passcode") }
+    Spacer(Modifier.height(6.dp))
+    TextButton(onClick = { showBackup = !showBackup }) {
+        Text(if (showBackup) "Hide backup link" else "Backup: show link and QR code")
+    }
+
+    if (showBackup) {
+        Body("On your computer, scan this code or type the link into your browser.")
+        val qr = remember(state.url) { qrBitmap(state.url) }
+        Image(
+            bitmap = qr.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier
+                .size(240.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White)
+                .padding(10.dp)
+                .semantics { contentDescription = "QR code for the gallery link" },
+        )
+        Spacer(Modifier.height(16.dp))
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                state.url,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(14.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy link") }
+    }
+
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Stop server") }
 
