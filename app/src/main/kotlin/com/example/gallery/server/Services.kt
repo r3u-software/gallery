@@ -102,6 +102,7 @@ class Services(
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
     val passcode: PasscodeVerifier? = null,
+    val pairing: PairingVerifier? = null,
     val features: FeatureFlags = FeatureFlags { true },
     val deviceName: () -> String = { "Phone" },
 )

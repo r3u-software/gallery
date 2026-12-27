@@ -30,6 +30,8 @@ android {
         versionName = appVersionName
         buildConfigField("String", "BACKUP_URL", quoted(System.getenv("GALLERY_BACKUP_URL")))
         buildConfigField("String", "BACKUP_SECRET", quoted(System.getenv("GALLERY_BACKUP_SECRET")))
+        buildConfigField("String", "PAIRING_URL", quoted(System.getenv("GALLERY_PAIRING_URL")))
+        buildConfigField("String", "PAIRING_SECRET", quoted(System.getenv("GALLERY_PAIRING_SECRET")))
     }
 
     signingConfigs {

@@ -58,6 +58,7 @@ class MainActivity : FragmentActivity() {
     private var screen by mutableStateOf(Screen.Checking)
     private var showSettings by mutableStateOf(false)
     private var showReview by mutableStateOf(false)
+    private var showPairing by mutableStateOf(false)
     private var changingPasscode by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
 
@@ -164,6 +165,7 @@ class MainActivity : FragmentActivity() {
                     },
                     onCancel = { changingPasscode = false },
                 )
+                showPairing -> PairingFlow(onClose = { showPairing = false })
                 showReview -> SwipeReviewFlow(onClose = { showReview = false })
                 showSettings -> SettingsContent()
                 else -> ServerContent()
@@ -180,6 +182,7 @@ class MainActivity : FragmentActivity() {
                 onSettings = { showSettings = true },
                 onStop = { GalleryService.stop(this) },
                 onReview = { showReview = true },
+                onPair = { showPairing = true },
             )
             ServerState.Starting -> StartingScreen()
             ServerState.NoWifi -> NoWifiScreen()
