@@ -1,6 +1,6 @@
 @../../BRAND-SYSTEM.md
 
-# R3U | Phone Link — Android app + web dashboard + landing page
+# ATD Link (formerly R3U | Phone Link) — Android app + web dashboard + landing page
 
 Browse an Android phone's photos from a desktop browser on the same Wi-Fi.
 The phone app runs an embedded HTTP server (NanoHTTPD) and serves the web

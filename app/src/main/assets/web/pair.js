@@ -14,7 +14,7 @@
   // Remove the key from the address bar and history right away.
   history.replaceState(null, '', location.pathname);
   if (!match) {
-    fail('This page needs a pairing key', 'Open it from your Phone Link pairing page.');
+    fail('This page needs a pairing key', 'Open it from your ATD Link pairing page.');
     return;
   }
 
@@ -41,7 +41,7 @@
       } else if (res.status === 404) {
         fail('Pairing is off on this phone', 'Open the app and tap Activate pairing.');
       } else {
-        fail('This browser is not paired', 'Pair it again from the Phone Link pairing page.');
+        fail('This browser is not paired', 'Pair it again from the ATD Link pairing page.');
       }
     })
     .catch(function () {

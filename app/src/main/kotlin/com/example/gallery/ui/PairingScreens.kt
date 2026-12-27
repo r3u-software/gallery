@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Activate pairing: shows a PIN to type on the laptop's Phone Link page, and lists the browsers already paired,
+ * Activate pairing: shows a PIN to type on the laptop's ATD Link page, and lists the browsers already paired,
  * each with an Unpair button.
  */
 @Composable
@@ -106,7 +106,7 @@ fun PairingFlow(onClose: () -> Unit) {
                 TextButton(onClick = onClose) { Text("Close") }
             }
             Text(
-                "On your computer, open your Phone Link pairing page and type this PIN. You only do this once per browser.",
+                "On your computer, open your ATD Link pairing page and type this PIN. You only do this once per browser.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),

@@ -73,7 +73,7 @@ tap_text "Change web passcode"
 shot a3-passcode
 tap_text "Cancel" || true
 
-# notification shade with the ongoing "R3U | Phone Link is running" notification
+# notification shade with the ongoing "ATD Link is running" notification
 adb shell cmd statusbar expand-notifications
 shot a4-notification
 adb shell cmd statusbar collapse

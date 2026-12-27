@@ -155,7 +155,7 @@ export const app = {
 
   renderPane(c) {
     if (!S.permission) {
-      c.append(emptyState('Messages are off', 'On the phone, open R3U | Phone Link, then Features and passcode, switch on Messages and allow SMS access.'));
+      c.append(emptyState('Messages are off', 'On the phone, open ATD Link, then Features and passcode, switch on Messages and allow SMS access.'));
       return;
     }
     const list = visibleThreads();

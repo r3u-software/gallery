@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <title>R3U | Phone Link</title>
+  <title>ATD Link</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233d5afe'/%3E%3Cpath d='M7 22l6-7 4 5 3-3 5 5z' fill='%23fff'/%3E%3Ccircle cx='12' cy='11' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/shell.css">
@@ -50,7 +50,7 @@
     <header class="ribbon" id="ribbon">
       <div class="topline">
         <button type="button" class="iconbtn mobile-only" id="paneBtn" aria-label="Show list" aria-expanded="false"><svg class="ic"><use href="#i-panel"></use></svg></button>
-        <div class="brand"><span class="logo" aria-hidden="true"></span><span>R3U</span><span class="sep">|</span><span class="grad">Phone Link</span></div>
+        <div class="brand"><span class="logo" aria-hidden="true"></span><span class="grad">ATD Link</span></div>
         <nav class="rtabs" id="rtabs" aria-label="Ribbon tabs">
           <button type="button" class="rtab on" data-rtab="home">Home</button>
           <button type="button" class="rtab" data-rtab="view">View</button>
@@ -118,7 +118,7 @@
 
         <!-- Files -->
         <section class="view" id="view-files" hidden aria-label="Files">
-          <div class="ctitle"><h1 id="filesTitle">Files</h1><span class="muted">Send files to the phone, or share from any app on the phone to R3U | Phone Link to get them here.</span></div>
+          <div class="ctitle"><h1 id="filesTitle">Files</h1><span class="muted">Send files to the phone, or share from any app on the phone to ATD Link to get them here.</span></div>
           <div id="filesBox">
             <label class="drop" id="drop" for="fileInput">
               <input type="file" id="fileInput" multiple hidden>
@@ -128,7 +128,7 @@
             <div id="fileList" class="stack"></div>
           </div>
           <div class="clip" id="clipBox" hidden>
-            <div class="clip-card"><span class="eyebrow">From phone</span><p id="clipFromPhone" class="clip-text">Nothing shared yet. Share text to R3U | Phone Link on the phone.</p><button type="button" class="btn ghost" id="clipCopy" hidden>Copy</button></div>
+            <div class="clip-card"><span class="eyebrow">From phone</span><p id="clipFromPhone" class="clip-text">Nothing shared yet. Share text to ATD Link on the phone.</p><button type="button" class="btn ghost" id="clipCopy" hidden>Copy</button></div>
             <div class="clip-card"><span class="eyebrow">To phone</span><textarea id="clipToPhone" rows="3" placeholder="Type or paste text to put on the phone's clipboard"></textarea><button type="button" class="btn" id="clipSend">Send to phone</button></div>
           </div>
         </section>
@@ -233,7 +233,7 @@
     <div class="waiting-body">
       <div class="spinner" aria-hidden="true"></div>
       <h2 id="waitingTitle">Confirm on your phone</h2>
-      <p>Android is asking you to confirm moving <strong id="waitingCount"></strong> to the trash. If you don't see it, open the R3U | Phone Link app.</p>
+      <p>Android is asking you to confirm moving <strong id="waitingCount"></strong> to the trash. If you don't see it, open the ATD Link app.</p>
       <div class="modal-actions">
         <button type="button" class="btn ghost" id="waitingStop">Stop waiting</button>
       </div>
@@ -276,7 +276,7 @@
     <div>
       <h2 id="helpTitle">Can't reach your phone</h2>
       <ol class="help-steps">
-        <li>Check that the R3U | Phone Link app is open and shows <b>Running</b>.</li>
+        <li>Check that the ATD Link app is open and shows <b>Running</b>.</li>
         <li>Unlock the phone and keep it awake for a moment.</li>
         <li>Make sure the phone and this computer are on the <b>same Wi-Fi</b>.</li>
         <li>If the link changed, open the new link or scan the QR code again.</li>
@@ -292,7 +292,7 @@
   <div class="overlay" id="lock" hidden>
     <form class="overlay-card lock-card" id="lockForm">
       <h2>Enter passcode</h2>
-      <p>Enter the web passcode you set in the R3U | Phone Link app.</p>
+      <p>Enter the web passcode you set in the ATD Link app.</p>
       <label class="sr" for="passcode">Passcode</label>
       <input id="passcode" type="password" autocomplete="current-password" required>
       <p class="lock-error" id="lockError" role="alert" hidden></p>
@@ -304,7 +304,7 @@
   <div class="overlay" id="expired" hidden>
     <div class="overlay-card">
       <h2>Session ended</h2>
-      <p>Open the link (or scan the QR code) shown in the R3U | Phone Link app on your phone to continue. If the server was restarted, the link has changed.</p>
+      <p>Open the link (or scan the QR code) shown in the ATD Link app on your phone to continue. If the server was restarted, the link has changed.</p>
     </div>
   </div>
 
