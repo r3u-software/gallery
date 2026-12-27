@@ -31,8 +31,8 @@ object DuplicateFinder {
     private val PAREN_COUNTER = Regex("""\s*\(\d{1,3}\)$""")
     // "-copy", "_copy", " copy", " - Copy", "-copy2", " copy 3"
     private val COPY_WORD = Regex("""(?i)[\s_-]*copy(?:[\s_-]*\d{1,3})?$""")
-    // a short counter after a separator: "photo-1", "photo_2", "photo 3". Long runs (IMG_1234) are camera numbers, not counters.
-    private val SHORT_COUNTER = Regex("""[\s_-]\d{1,2}$""")
+    // a short counter after a separator: "photo-1", "photo 3". Underscores are excluded (IMG_1, IMG_0012 are camera numbers) and so are long runs.
+    private val SHORT_COUNTER = Regex("""[\s-]\d{1,2}$""")
 
     private fun stem(name: String): String {
         val dot = name.lastIndexOf('.')

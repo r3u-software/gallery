@@ -56,7 +56,7 @@ let photos = Array.from({ length: COUNT }, (_, i) => {
 // Mirror of the app's DuplicateFinder (size + second + width + height), for previewing the UI only.
 const copyMarked = (name) => {
   const s = name.replace(/\.[^.]*$/, '').trim();
-  return /\s*\(\d{1,3}\)$/.test(s) || /[\s_-]*copy(?:[\s_-]*\d{1,3})?$/i.test(s) || /[\s_-]\d{1,2}$/.test(s);
+  return /\s*\(\d{1,3}\)$/.test(s) || /[\s_-]*copy(?:[\s_-]*\d{1,3})?$/i.test(s) || /[\s-]\d{1,2}$/.test(s);
 };
 function findDuplicates() {
   const by = new Map();
