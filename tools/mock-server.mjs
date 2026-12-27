@@ -39,6 +39,40 @@ let photos = Array.from({ length: COUNT }, (_, i) => {
   };
 });
 
+// Seed a few "likely duplicates": same size, date and dimensions as an existing photo, with a copy-style name.
+{
+  const base = photos.length;
+  const pick = [3, 10, 17, 25, 40, 41].filter((i) => i < base);
+  let next = base + 1;
+  for (const i of pick) {
+    const src = photos[i];
+    const copies = i === 25 ? 2 : 1;
+    for (let c = 1; c <= copies; c++) {
+      photos.push({ ...src, id: next++, name: src.name.replace(/(\.\w+)$/, ` (${c})$1`) });
+    }
+  }
+}
+
+// Mirror of the app's DuplicateFinder (size + second + width + height), for previewing the UI only.
+const copyMarked = (name) => {
+  const s = name.replace(/\.[^.]*$/, '').trim();
+  return /\s*\(\d{1,3}\)$/.test(s) || /[\s_-]*copy(?:[\s_-]*\d{1,3})?$/i.test(s) || /[\s_-]\d{1,2}$/.test(s);
+};
+function findDuplicates() {
+  const by = new Map();
+  for (const p of photos) {
+    const k = `${p.size}|${Math.floor(p.dateTaken / 1000)}|${p.width}|${p.height}`;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(p);
+  }
+  const groups = [...by.values()].filter((g) => g.length > 1).map((g) => {
+    const items = g.sort((a, b) => a.id - b.id);
+    const clean = items.filter((p) => !copyMarked(p.name)).sort((a, b) => a.name.length - b.name.length || a.id - b.id);
+    return { keepId: (clean[0] || items[0]).id, items: items.map(({ isShot, ...p }) => p) };
+  }).sort((a, b) => Math.max(...b.items.map((p) => p.dateTaken)) - Math.max(...a.items.map((p) => p.dateTaken)) || a.items[0].id - b.items[0].id);
+  return { likely: true, groups: groups.slice(0, 200), totalGroups: groups.length, truncated: groups.length > 200 };
+}
+
 const svg = (p, big) => {
   const hue = (p.id * 47) % 360;
   const w = big ? 1600 : 400;
@@ -97,6 +131,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/') && (await handlePhase1(req, url, send, json))) return;
 
+  if (url.pathname === '/api/duplicates') return json(200, findDuplicates());
   if (url.pathname === '/api/albums') {
     const counts = new Map();
     for (const p of photos) counts.set(p.bucket, (counts.get(p.bucket) || 0) + 1);

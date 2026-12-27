@@ -79,8 +79,9 @@ export class Review {
 
   // ------------------------------------------------------------ open / close
 
-  open() {
-    const fresh = this.hooks.getItems().filter((p) => !this.kept.has(p.id));
+  /** @param {object[]} [items] review exactly these photos (e.g. likely duplicates), even ones kept earlier. */
+  open(items) {
+    const fresh = items ? [...items] : this.hooks.getItems().filter((p) => !this.kept.has(p.id));
     if (!fresh.length) {
       toast('Nothing left to review here. Every photo in this view was already kept.');
       return;

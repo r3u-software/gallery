@@ -102,6 +102,7 @@ class GalleryServer(
         deviceApi(session, uri, method)?.let { return it }
 
         if (uri == "/api/photos" && method == Method.GET) return listPhotos(session)
+        if (uri == "/api/duplicates" && method == Method.GET) return json(Status.OK, DuplicateFinder.toJson(DuplicateFinder.find(catalog.all())))
         if (uri == "/api/albums" && method == Method.GET) return json(Status.OK, JsonExtras.albums(catalog.total(), catalog.albums()))
 
         PHOTO_ROUTE.matchEntire(uri)?.let { m ->
@@ -304,7 +305,7 @@ class GalleryServer(
         cookieValue(session, UNLOCK_COOKIE)?.let { constantTimeEquals(it, unlockToken) } == true
 
     private fun featureFor(uri: String): Feature? = when {
-        uri == "/api/photos" || uri.startsWith("/api/photos/") || uri == "/api/albums" || uri == "/api/download" || uri.startsWith("/api/trash") -> Feature.PHOTOS
+        uri == "/api/photos" || uri.startsWith("/api/photos/") || uri == "/api/albums" || uri == "/api/duplicates" || uri == "/api/download" || uri.startsWith("/api/trash") -> Feature.PHOTOS
         uri.startsWith("/api/notifications") -> Feature.NOTIFICATIONS
         uri.startsWith("/api/sms") -> Feature.MESSAGES
         uri == "/api/contacts" -> Feature.CONTACTS

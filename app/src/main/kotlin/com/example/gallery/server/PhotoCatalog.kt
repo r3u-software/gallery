@@ -65,6 +65,9 @@ class PhotoCatalog(private val loader: () -> List<Photo>) {
 
     fun total(): Int = synchronized(lock) { ensureLoaded().size }
 
+    /** Snapshot of every photo, newest first. */
+    fun all(): List<Photo> = synchronized(lock) { ensureLoaded().toList() }
+
     /** Index of the first element that sorts strictly after [key] in the given order. */
     private fun firstAfter(view: List<Photo>, key: Pair<Long, Long>, sort: SortOrder): Int {
         val cmp: (Photo) -> Int = { p ->
