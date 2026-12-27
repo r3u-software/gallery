@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>R3U | Phone Link</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f6f3; color: #1b1c1f;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { background: #fff; border: 1px solid #e3e3de; border-radius: 18px; padding: 28px 32px; max-width: 360px;
+    text-align: center; box-shadow: 0 1px 2px rgba(20,20,30,.06), 0 10px 30px rgba(20,20,30,.1); }
+  .logo { width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #4361ee, #8b5cf6); color: #fff; font-weight: 700; font-size: 14px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0; color: #6a6d75; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #101113; color: #ececee; }
+    .card { background: #18191c; border-color: #2b2c31; }
+    p { color: #9b9ea7; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo">R3U</div>
+  <h1 id="title">Connecting to your phone</h1>
+  <p id="msg">One moment.</p>
+</main>
+<script src="/pair.js"></script>
+</body>
+</html>

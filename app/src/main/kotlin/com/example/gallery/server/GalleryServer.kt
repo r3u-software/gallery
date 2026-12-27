@@ -64,6 +64,11 @@ class GalleryServer(
             }
         }
 
+        // Pairing: a tiny page and script, plus one login call that trades a paired browser key for the session cookie.
+        if (method == Method.GET && uri == "/pair") return staticFile("/pair.html", method)
+        if (method == Method.GET && uri == "/pair.js") return staticFile("/pair.js", method)
+        if (method == Method.POST && uri == "/pair/login") return pairLogin(session)
+
         if (!hasValidCookie(session)) {
             drainBody(session)
             return unauthorized()
@@ -245,6 +250,30 @@ class GalleryServer(
         val after = limiter.retryAfterMs(ip)
         if (after > 0) return lockedOut(after)
         return json(Status.FORBIDDEN, "{\"error\":\"wrong_passcode\",\"attemptsLeft\":${limiter.attemptsLeft(ip)}}")
+    }
+
+    private val pairLimiter = LoginLimiter()
+
+    private fun pairLogin(session: IHTTPSession): Response {
+        val ip = session.remoteIpAddress ?: "unknown"
+        val raw = readRaw(session)
+        val verifier = services.pairing ?: return json(Status.NOT_FOUND, "{\"error\":\"pairing_unavailable\"}")
+
+        val wait = pairLimiter.retryAfterMs(ip)
+        if (wait > 0) return lockedOut(wait)
+
+        val key = JsonFields.string(raw, "key").orEmpty()
+        if (key.length in 16..200 && verifier.accepts(PairingHash.sha256Hex(key))) {
+            pairLimiter.recordSuccess(ip)
+            return json(Status.OK, "{\"ok\":true}").apply {
+                addHeader("Set-Cookie", "$COOKIE_NAME=$token; Path=/; HttpOnly; SameSite=Strict")
+                addHeader("Referrer-Policy", "no-referrer")
+            }
+        }
+        pairLimiter.recordFailure(ip)
+        val after = pairLimiter.retryAfterMs(ip)
+        if (after > 0) return lockedOut(after)
+        return json(Status.FORBIDDEN, "{\"error\":\"not_paired\"}")
     }
 
     private fun lockedOut(waitMs: Long): Response {
