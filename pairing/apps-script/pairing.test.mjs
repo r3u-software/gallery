@@ -54,12 +54,13 @@ function world() {
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => state.script[k] ?? null, setProperty: (k, v) => { state.script[k] = v; } }) },
     ContentService: { createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
-    HtmlService: { createHtmlOutputFromFile: () => ({ setTitle() { return this; }, addMetaTag() { return this; } }) },
   };
   vm.createContext(ctx);
   vm.runInContext(source, ctx);
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ secret: SECRET, ...body }) } }).text);
-  return { ctx, tabs, cache, state, store, post };
+  // What the GitHub Pages page sends: no shared secret.
+  const web = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).text);
+  return { ctx, tabs, cache, state, store, post, web };
 }
 
 const deviceId = 'device-0123456789abcdef';
@@ -171,4 +172,38 @@ test('labels are cleaned', () => {
   const { pin } = w.post({ action: 'newPin', deviceId, deviceKey });
   w.ctx.pairBrowser(pin, '<b>Laptop</b>\n');
   assert.equal(w.tabs.Browsers.rows[1][2], 'bLaptop/b');
+});
+
+test('the web page can pair, look up and unpair through doPost without the shared secret', () => {
+  const w = world();
+  const { deviceKey } = w.post({ action: 'register', ...base });
+  const { pin } = w.post({ action: 'newPin', deviceId, deviceKey });
+  const paired = w.web({ action: 'pair', pin, label: 'Laptop' });
+  assert.ok(paired.ok && /^[0-9a-f]{64}$/.test(paired.browserKey));
+  const found = w.web({ action: 'lookup', browserKey: paired.browserKey });
+  assert.deepEqual({ ok: found.ok, address: found.address, port: found.port }, { ok: true, address: '192.168.1.20', port: 8080 });
+  assert.ok(w.web({ action: 'unpair', browserKey: paired.browserKey }).ok);
+  assert.equal(w.web({ action: 'lookup', browserKey: paired.browserKey }).error, 'not_paired');
+});
+
+test('phone actions still need the shared secret, even with a valid device key', () => {
+  const w = world();
+  const { deviceKey } = w.post({ action: 'register', ...base });
+  assert.equal(w.web({ action: 'newPin', deviceId, deviceKey }).error, 'unauthorized');
+  assert.equal(w.web({ action: 'listBrowsers', deviceId, deviceKey }).error, 'unauthorized');
+  assert.equal(w.web({ action: 'register', ...base }).error, 'unauthorized');
+});
+
+test('web pairing guesses are limited and the lock also blocks the right PIN', () => {
+  const w = world();
+  const { deviceKey } = w.post({ action: 'register', ...base });
+  const { pin } = w.post({ action: 'newPin', deviceId, deviceKey });
+  const wrong = pin === '111111' ? '222222' : '111111';
+  for (let i = 0; i < 5; i++) assert.equal(w.web({ action: 'pair', pin: wrong }).error, 'wrong_pin');
+  assert.equal(w.web({ action: 'pair', pin }).error, 'too_many_attempts');
+});
+
+test('doGet serves no page', () => {
+  const w = world();
+  assert.match(w.ctx.doGet().text, /pairing service/);
 });

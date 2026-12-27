@@ -4,8 +4,9 @@
  * Bound to a Google Sheet (open the Sheet, Extensions > Apps Script) so the Sheet and the script live together
  * in one Drive folder. The Sheet keeps two tabs, "Phones" and "Browsers", created on first use.
  *
- * The phone calls doPost (JSON, with the shared secret). The laptop opens this script's web address: doGet
- * serves Page.html, which calls pairBrowser / lookupPhone / unpairSelf through google.script.run.
+ * The phone calls doPost (JSON, with the shared secret). The laptop page lives on the project's GitHub Pages site
+ * (landing/pair.html) and calls doPost too, with the actions pair / lookup / unpair. Those need no shared secret:
+ * the PIN or the browser key is the credential. This script is only the back end; it serves no page.
  *
  * Keys and PINs are stored hashed. A browser key is 256 random bits, so its hash is a plain SHA-256 that the
  * phone can compute too. A PIN is short, so it is salted, expires after PIN_MINUTES, and guesses are limited.
@@ -26,20 +27,30 @@ var COLUMNS = {
 // ---------------------------------------------------------------- entry points
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Page')
-    .setTitle('R3U | Phone Link')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return ContentService.createTextOutput('R3U | Phone Link pairing service. Open the pairing page on your GitHub Pages site.');
 }
 
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
+    var fromBrowser = browserAction(req);
+    if (fromBrowser) return reply(fromBrowser);
     var secret = props().getProperty('PAIRING_SECRET') || '';
     if (secret.length < 12) return reply({ ok: false, error: 'set_secret' });
     if (!sameText(String(req.secret || ''), secret)) return reply({ ok: false, error: 'unauthorized' });
     return reply(locked(function () { return dispatch(req); }));
   } catch (err) {
     return reply({ ok: false, error: 'bad_request' });
+  }
+}
+
+/** Actions the laptop page may call without the shared secret. Returns null for any other action. */
+function browserAction(req) {
+  switch (req.action) {
+    case 'pair': return pairBrowser(req.pin, req.label);
+    case 'lookup': return lookupPhone(req.browserKey);
+    case 'unpair': return unpairSelf(req.browserKey);
+    default: return null;
   }
 }
 
@@ -121,7 +132,7 @@ function authPhone(req) {
   return found;
 }
 
-// ---------------------------------------------------------------- browser actions (called from Page.html)
+// ---------------------------------------------------------------- browser actions (called from the GitHub Pages page)
 
 /** Trades a PIN for a browser key. The key is returned once and only its hash is kept. */
 function pairBrowser(pin, label) {

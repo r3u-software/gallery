@@ -30,14 +30,19 @@ jobs:
         run: |
           node landing/validate.test.mjs
           node landing/backup.test.mjs
+          node landing/pair.test.mjs
 
       # Point the Download button at this repo's latest release asset and show its version/size.
       - name: Generate landing/config.js
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PAIRING_URL: ${{ secrets.GALLERY_PAIRING_URL }}
         run: |
           version=""; size=""
+          # The pairing service address is only written when it really is an Apps Script web app address.
+          pairing=""
+          if echo "$PAIRING_URL" | grep -Eq '^https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec$'; then pairing="$PAIRING_URL"; fi
           if json=$(gh release view --repo "$REPO" --json tagName,assets 2>/dev/null); then
             version=$(echo "$json" | jq -r '.tagName // ""' | sed 's/^v//')
             bytes=$(echo "$json" | jq -r '[.assets[] | select(.name=="gallery.apk")][0].size // 0')
@@ -48,9 +53,10 @@ jobs:
             downloadUrl: 'https://github.com/${REPO}/releases/latest/download/gallery.apk',
             version: '${version}',
             size: '${size}',
+            pairingUrl: '${pairing}',
           };
           EOF
-          cat landing/config.js
+          echo "config.js written (pairing address set: $([ -n "$pairing" ] && echo yes || echo no))"
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
