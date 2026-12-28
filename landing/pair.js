@@ -74,8 +74,10 @@ $('pairBtn').onclick = async () => {
     $('pairErr').textContent = 'That PIN is wrong or has expired. Tap Activate pairing again on the phone.';
   } else if (res.error === 'not_configured') {
     $('pairErr').textContent = 'Pairing is not set up on this site yet.';
+  } else if (res.error === 'network') {
+    $('pairErr').textContent = 'Could not reach the pairing service. Check this computer’s internet connection, and turn off any ad blocker, VPN or privacy extension for this page, then try again.';
   } else {
-    $('pairErr').textContent = 'Could not reach the pairing service. Try again.';
+    $('pairErr').textContent = `The pairing service answered with an error (${String(res.error || 'unknown').slice(0, 40)}). Wait a few seconds and try again.`;
   }
 };
 
