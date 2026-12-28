@@ -313,9 +313,12 @@ class GalleryServer(
         uri == "/api/status" -> Feature.STATUS
         uri.startsWith("/api/find") || uri == "/api/open" -> Feature.FIND
         uri.startsWith("/api/backup") -> Feature.BACKUP
+        uri == "/api/mirror/input" -> Feature.CONTROL
         uri.startsWith("/api/mirror") -> Feature.MIRROR
         else -> null
     }
+
+    private val mirrorInputApi = MirrorInputApi()
 
     private fun unavailable(): Response = json(Status.NOT_FOUND, "{\"error\":\"unavailable\"}")
 
@@ -324,7 +327,26 @@ class GalleryServer(
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
         if (uri == "/api/mirror/status" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()
-            return json(Status.OK, "{\"active\":${p.isActive()},\"quality\":\"${p.quality().key}\"}")
+            val active = p.isActive()
+            val control = active && services.features.isEnabled(Feature.CONTROL) && services.mirrorInput?.isConnected() == true
+            return json(Status.OK, "{\"active\":$active,\"control\":$control,\"quality\":\"${p.quality().key}\"}")
+        }
+        if (uri == "/api/mirror/input" && method == Method.POST) {
+            val p = services.mirror ?: return unavailable()
+            val input = services.mirrorInput ?: return unavailable()
+            // Remote control also needs the screen mirror switch: without it nothing is shown or controllable.
+            if (!services.features.isEnabled(Feature.MIRROR)) {
+                drainBody(session)
+                return json(Status.FORBIDDEN, "{\"error\":\"feature_disabled\",\"feature\":\"mirror\"}")
+            }
+            val len = session.headers["content-length"]?.toIntOrNull() ?: 0
+            val tooBig = len > MirrorInputApi.MAX_BODY
+            val raw = if (tooBig) null else readRaw(session)
+            val r = mirrorInputApi.handle(raw, if (tooBig) len else (raw?.length ?: 0), p.isActive(), input)
+            return json(object : Response.IStatus {
+                override fun getRequestStatus(): Int = r.code
+                override fun getDescription(): String = "${r.code}"
+            }, r.body).apply { if (tooBig) addHeader("Connection", "close") }
         }
         if (uri == "/api/mirror/quality" && method == Method.POST) {
             val p = services.mirror ?: return unavailable()

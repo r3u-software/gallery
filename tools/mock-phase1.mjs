@@ -4,7 +4,7 @@
 
 const UNLOCK = 'gallery_unlock';
 const PASSCODE = process.env.PASSCODE || '';
-const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true };
+const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true, control: process.env.CONTROL === '0' ? false : true };
 for (const f of (process.env.OFF || '').split(',').filter(Boolean)) FEATURES[f] = false;
 const fails = { n: 0, until: 0 };
 
@@ -54,6 +54,7 @@ const featureOf = (p) =>
         : p === '/api/status' ? 'status'
           : p.startsWith('/api/find') || p === '/api/open' ? 'find'
             : p.startsWith('/api/backup') ? 'backup'
+            : p === '/api/mirror/input' ? 'control'
             : p.startsWith('/api/mirror') ? 'mirror'
             : p.startsWith('/api/photos') || p === '/api/albums' || p === '/api/download' || p.startsWith('/api/trash') ? 'photos'
               : null;
@@ -109,7 +110,21 @@ export async function handlePhase1(req, url, send, json, res) {
   if (feat && !FEATURES[feat]) { json(403, { error: 'feature_disabled', feature: feat }); return true; }
 
   const p = url.pathname;
-  if (p === '/api/mirror/status') { json(200, { active: process.env.MIRROR === '1', quality: mirrorQuality }); return true; }
+  if (p === '/api/mirror/status') { json(200, { active: process.env.MIRROR === '1', control: process.env.MIRROR === '1' && FEATURES.control && process.env.SERVICE !== '0', quality: mirrorQuality }); return true; }
+  if (p === '/api/mirror/input' && req.method === 'POST') {
+    const raw = await readBody(req);
+    if (process.env.MIRROR !== '1' || process.env.SERVICE === '0') { json(409, { error: process.env.MIRROR !== '1' ? 'not_active' : 'service_not_connected' }); return true; }
+    let b; try { b = JSON.parse(raw); } catch { json(400, { error: 'bad_input' }); return true; }
+    const frac = (v) => typeof v === 'number' && v >= 0 && v <= 1;
+    const ok = (b.type === 'tap' || b.type === 'longpress') ? frac(b.x) && frac(b.y)
+      : b.type === 'swipe' ? frac(b.x1) && frac(b.y1) && frac(b.x2) && frac(b.y2)
+        : b.type === 'key' ? ['back', 'home', 'recents', 'enter', 'backspace'].includes(b.key)
+          : b.type === 'text' ? typeof b.text === 'string' && b.text.length > 0 && b.text.length <= 500 : false;
+    if (!ok) { json(400, { error: 'bad_input' }); return true; }
+    console.log('[mock] mirror input', raw);
+    json(200, { ok: true });
+    return true;
+  }
   if (p === '/api/mirror/quality' && req.method === 'POST') {
     const level = field(await readBody(req), 'level');
     if (!['low', 'balanced', 'high'].includes(level)) { json(400, { error: 'bad_level' }); return true; }

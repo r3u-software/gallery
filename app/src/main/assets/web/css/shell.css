@@ -227,3 +227,7 @@ main.content { padding: 0; min-height: 0; min-width: 0; overflow-y: auto; overfl
 .empty-box p { margin: 0 auto; max-width: 42ch; }
 .meter i { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
 .meter.low i { background: var(--danger); }
+.mirror-img.controlling { cursor: crosshair; touch-action: none; user-select: none; outline: 3px solid var(--accent, #3b82f6); outline-offset: 2px; }
+.mirror-control-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 auto 14px; }
+.mirror-control-bar[hidden] { display: none; }
+.mirror-control-state { font-size: 13px; font-weight: 600; color: var(--accent, #3b82f6); margin-right: 6px; }

@@ -4,6 +4,7 @@
 import { getJSON, sendJSON } from '../api.js';
 import { el, toast } from '../ui.js';
 import { shell } from '../shell.js';
+import { control } from './mirror-control.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -78,8 +79,10 @@ async function poll() {
     const s = await getJSON('/api/mirror/status');
     setQuality(s.quality);
     setActive(!!s.active);
+    control.sync(!!s.control);
   } catch {
     setActive(false);
+    control.sync(false);
   }
 }
 
@@ -229,6 +232,7 @@ export const app = {
 
   mount() {
     const img = $('mirrorImg');
+    control.attach(img, () => { if (shell.active === app) shell.refreshRibbon(); });
     // The stream ends when the phone stops sharing or the connection drops: show the "not running" card.
     img.addEventListener('error', () => {
       S.active = false;
@@ -247,6 +251,7 @@ export const app = {
 
   hide() {
     clearInterval(S.timer);
+    control.off();
     clearInterval(S.orientTimer);
     S.active = false;
     showOff();
@@ -280,6 +285,10 @@ export const app = {
               run: startRecording,
             },
         ],
+      },
+      {
+        label: 'Control',
+        items: [{ type: 'btn', label: 'Control', icon: 'screen', disabled: !S.active, selected: control.isOn(), title: 'Tap, swipe and type on the phone from this computer', run: () => control.toggle() }],
       },
       { label: 'Data', items: [{ type: 'btn', label: 'Reconnect', icon: 'refresh', run: reconnect }] },
     ];

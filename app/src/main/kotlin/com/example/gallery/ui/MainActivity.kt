@@ -34,6 +34,7 @@ import com.example.gallery.android.BackupScheduler
 import com.example.gallery.android.CapturePrefs
 import com.example.gallery.android.FeaturePrefs
 import com.example.gallery.android.GalleryService
+import com.example.gallery.android.MirrorControl
 import com.example.gallery.android.MirrorHub
 import com.example.gallery.android.MirrorService
 import com.example.gallery.server.MirrorQuality
@@ -229,15 +230,29 @@ class MainActivity : FragmentActivity() {
             ),
             row(Feature.FILES, "Files and clipboard", "Send files and text between phone and computer", null, null),
             row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. View only, and you start it from this app each time", null, null),
+            row(
+                Feature.CONTROL, "Computer control",
+                "Your computer can tap, swipe and type on this phone, only while screen mirror is on. Some secure screens and password fields can’t be controlled",
+                if (MirrorControl.isConnected()) null else "Needs ATD Link switched on under Accessibility in Android settings",
+                "Open settings",
+            ),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
         )
         SettingsScreen(
             rows = rows,
             ringing = false,
             onToggle = { r, on ->
-                features.set(r.feature, on)
-                if (on) onFeatureEnabled(r.feature)
-                refreshTick++
+                if (on && r.feature == Feature.CONTROL) {
+                    confirmIdentity("Allow computer control", "Confirm it’s you before your computer can tap and type on this phone") {
+                        features.set(Feature.CONTROL, true)
+                        onFeatureEnabled(Feature.CONTROL)
+                        refreshTick++
+                    }
+                } else {
+                    features.set(r.feature, on)
+                    if (on) onFeatureEnabled(r.feature)
+                    refreshTick++
+                }
             },
             onFix = { r -> onFeatureEnabled(r.feature, force = true) },
             onStopRinging = {},
@@ -273,6 +288,8 @@ class MainActivity : FragmentActivity() {
                         arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS),
                     )
                 }
+            Feature.CONTROL ->
+                if (force || !MirrorControl.isConnected()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             Feature.CONTACTS ->
                 if (!contactsGranted()) smsPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
             else -> Unit
