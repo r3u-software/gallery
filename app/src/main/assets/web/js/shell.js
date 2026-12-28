@@ -53,6 +53,7 @@ export const shell = {
 
     $('paneBtn').addEventListener('click', () => this.togglePane());
     $('paneCollapse').addEventListener('click', () => this.togglePane(false));
+    $('paneExpand').addEventListener('click', () => { this.togglePane(true); $('paneCollapse').focus(); });
     $('paneScrim').addEventListener('click', () => this.togglePane(false));
 
     const onSearch = debounce(() => {
