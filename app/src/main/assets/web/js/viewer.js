@@ -74,28 +74,100 @@ export class Viewer {
 
   open(idx) {
     if (!this.items.length) return;
+    const item = this.items[clamp(idx, 0, this.items.length - 1)];
+    const from = this.motionOk() ? this.tileRect(item) : null;
     this.isOpen = true;
     this.root.hidden = false;
     document.body.classList.add('no-scroll');
     this.show(idx);
     document.getElementById('vClose').focus();
+    if (from) {
+      // The thumbnail grows into the viewer; the real picture stays hidden until it lands.
+      this.img.style.visibility = 'hidden';
+      this.fly(thumbUrl(item.id), from, () => this.pictureRect(item), () => { this.img.style.visibility = ''; });
+    }
   }
 
   close() {
     if (!this.isOpen) return;
+    const item = this.items[this.idx];
+    const from = item && this.motionOk() && this.s === 1 ? this.pictureRect(item) : null;
     this.isOpen = false;
     this.loadToken++;
     this.root.hidden = true;
+    this.img.style.visibility = '';
     this.img.removeAttribute('src');
     document.body.classList.remove('no-scroll');
     this.pointers.clear();
     this.hooks.onClose(this.idx);
+    // The picture shrinks back into its thumbnail (the grid has scrolled to it by the next frame).
+    if (from) this.fly(thumbUrl(item.id), from, () => this.tileRect(item));
   }
 
   go(delta) {
     const next = this.idx + delta;
     if (next < 0 || next >= this.items.length) return;
     this.show(next);
+    if (this.motionOk() && this.img.animate) {
+      this.img.animate(
+        [{ translate: `${delta * 48}px 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }],
+        { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    }
+  }
+
+  motionOk() {
+    return !(document.documentElement.hasAttribute('data-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /** Where the picture sits on screen at 100% fit. */
+  pictureRect(item) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const w = item.width > 0 ? item.width : 4;
+    const h = item.height > 0 ? item.height : 3;
+    const k = Math.min(vw / w, vh / h);
+    return { left: (vw - w * k) / 2, top: (vh - h * k) / 2, width: w * k, height: h * k };
+  }
+
+  /** The grid tile for a photo, if it is on screen. */
+  tileRect(item) {
+    const el = document.querySelector(`.tile[data-id="${item.id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+
+  fly(src, from, getTo, onEnd) {
+    const g = new Image();
+    g.alt = '';
+    g.src = src;
+    g.className = 'v-ghost';
+    const set = (r) => {
+      g.style.left = `${r.left}px`;
+      g.style.top = `${r.top}px`;
+      g.style.width = `${r.width}px`;
+      g.style.height = `${r.height}px`;
+    };
+    set(from);
+    document.body.appendChild(g);
+    void g.offsetWidth;
+    let done = false;
+    const end = () => {
+      if (done) return;
+      done = true;
+      g.remove();
+      onEnd?.();
+    };
+    requestAnimationFrame(() => {
+      const to = getTo();
+      if (!to) { end(); return; }
+      g.classList.add('go');
+      set(to);
+    });
+    g.addEventListener('transitionend', end);
+    setTimeout(end, 420);
   }
 
   show(idx) {
