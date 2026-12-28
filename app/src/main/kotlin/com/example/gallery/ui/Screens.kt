@@ -142,11 +142,12 @@ fun NoWifiScreen() = ScreenFrame {
 }
 
 @Composable
-fun StoppedScreen() = ScreenFrame {
+fun StoppedScreen(onRestart: () -> Unit) = ScreenFrame {
     StatusPill("Stopped", MaterialTheme.colorScheme.outline)
     Spacer(Modifier.height(20.dp))
     Title("Server stopped")
-    Body("Nothing is shared. Starts automatically when you open the app.")
+    Body("Nothing is shared while the server is stopped.")
+    Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Restart server") }
 }
 
 @Composable
@@ -178,7 +179,7 @@ fun RunningScreen(
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
     Spacer(Modifier.height(10.dp))
-    OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features and passcode") }
+    OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features") }
     Spacer(Modifier.height(6.dp))
     TextButton(onClick = { showBackup = !showBackup }) {
         Text(if (showBackup) "Hide backup link" else "Backup: show link and QR code")
@@ -227,49 +228,7 @@ fun RunningScreen(
     )
 }
 
-// ---------------------------------------------------------------- Phase 1: passcode + settings
-
-@Composable
-fun SetPasscodeScreen(isChange: Boolean, onSave: (String) -> Unit, onCancel: (() -> Unit)?) = ScreenFrame {
-    var code by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    val tooShort = code.isNotEmpty() && code.length < com.example.gallery.android.PasscodeStore.MIN_LENGTH
-    val mismatch = confirm.isNotEmpty() && confirm != code
-    val ok = code.length >= com.example.gallery.android.PasscodeStore.MIN_LENGTH && code == confirm
-
-    Title(if (isChange) "Change web passcode" else "Set a web passcode")
-    Body(
-        "Anyone opening your gallery in a browser must enter this passcode. Use at least " +
-            "${com.example.gallery.android.PasscodeStore.MIN_LENGTH} characters. It is stored only as a hash on this phone.",
-    )
-    OutlinedTextField(
-        value = code,
-        onValueChange = { code = it },
-        label = { Text("New passcode") },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        isError = tooShort,
-        supportingText = { if (tooShort) Text("At least ${com.example.gallery.android.PasscodeStore.MIN_LENGTH} characters") },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(8.dp))
-    OutlinedTextField(
-        value = confirm,
-        onValueChange = { confirm = it },
-        label = { Text("Repeat passcode") },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        isError = mismatch,
-        supportingText = { if (mismatch) Text("Doesn’t match") },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(18.dp))
-    Button(onClick = { onSave(code) }, enabled = ok, modifier = Modifier.fillMaxWidth()) { Text("Save passcode") }
-    if (onCancel != null) {
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
-    }
-}
+// ---------------------------------------------------------------- Phase 1: settings
 
 data class FeatureRow(
     val feature: com.example.gallery.server.Feature,
@@ -286,14 +245,13 @@ fun SettingsScreen(
     ringing: Boolean,
     onToggle: (FeatureRow, Boolean) -> Unit,
     onFix: (FeatureRow) -> Unit,
-    onChangePasscode: () -> Unit,
     onStopRinging: () -> Unit,
     onBack: () -> Unit,
     blockCapture: Boolean = true,
     onBlockCapture: (Boolean) -> Unit = {},
 ) = ScreenFrame {
     Title("What your computer can use")
-    Body("Switch on only what you need. Each feature stays locked behind your web passcode.")
+    Body("Switch on only what you need. Your computer can only reach what you switch on, and only after it is paired.")
     rows.forEach { row ->
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -339,7 +297,5 @@ fun SettingsScreen(
         Button(onClick = onStopRinging, modifier = Modifier.fillMaxWidth()) { Text("Stop ringing") }
         Spacer(Modifier.height(10.dp))
     }
-    OutlinedButton(onClick = onChangePasscode, modifier = Modifier.fillMaxWidth()) { Text("Change web passcode") }
-    Spacer(Modifier.height(10.dp))
     Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
 }

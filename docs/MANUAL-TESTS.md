@@ -55,9 +55,7 @@ Desktop: any current Chrome / Edge / Firefox / Safari on the same Wi-Fi.
 
 | Scenario | Steps | Expected |
 |---|---|---|
-| **Set passcode** | After the unlock prompt on a fresh install | "Set a web passcode" screen; 6+ characters; then the Running screen |
-| **Lock screen** | Open the link in a browser | Passcode box; wrong code shows attempts left; 5 wrong codes lock for 30 s |
-| **Feature switches** | App: Features and passcode; switch Messages off | Browser Messages tab is disabled; API answers 403 |
+| **Feature switches** | App: Features; switch Messages off | Browser Messages tab is disabled; API answers 403 |
 | **Notifications** | Switch on, grant Notification access, receive a message | It appears in the Notifications tab within ~4 s; Dismiss clears it on the phone; Reply works for chat apps |
 | **Messages** | Switch on, allow SMS and contacts | Threads with contact names; send a text; the recipient receives it |
 | **Files in** | Drag a file onto the Files tab | Toast; file appears in `Download/R3U Phone Link` on the phone |
@@ -65,7 +63,6 @@ Desktop: any current Chrome / Edge / Firefox / Safari on the same Wi-Fi.
 | **Clipboard** | Share text to R3U \| Phone Link; type text in the browser and send | Text appears in the browser; browser text pastes on the phone |
 | **Find my phone** | Press Ring phone (Files off is fine) | Phone rings at full volume; Stop ringing works; stops after 60 s |
 | **Phone status** | Open the Phone tab | Battery, charging state, storage match the phone |
-| **Change passcode** | App: Change web passcode | Old passcode no longer works after the server restarts a session |
 
 ## Automated checks to run first
 
@@ -79,3 +76,4 @@ node landing/validate.test.mjs   # landing link validation
 | Date | Phone / Android | Build (tag or run #) | Failures / notes |
 |---|---|---|---|
 | | | | |
+

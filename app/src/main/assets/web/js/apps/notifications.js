@@ -39,7 +39,7 @@ function render() {
   $('notifHint').textContent = S.connected ? plural(items.length, 'notification', 'notifications') : '';
   list.replaceChildren();
   if (!S.connected) {
-    list.append(emptyState('Notification access is off', 'On the phone, open ATD Link, then Features and passcode, switch on Notifications and allow Notification access.'));
+    list.append(emptyState('Notification access is off', 'On the phone, open ATD Link, then Features, switch on Notifications and allow Notification access.'));
     return;
   }
   if (!items.length) {

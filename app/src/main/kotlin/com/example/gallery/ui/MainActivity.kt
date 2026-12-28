@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -33,7 +34,6 @@ import com.example.gallery.android.CapturePrefs
 import com.example.gallery.android.FeaturePrefs
 import com.example.gallery.android.GalleryService
 import com.example.gallery.android.NotificationHub
-import com.example.gallery.android.PasscodeStore
 import com.example.gallery.android.Permissions
 import com.example.gallery.android.ServerState
 import com.example.gallery.android.ServerStateHolder
@@ -51,7 +51,7 @@ class MainViewModel : ViewModel() {
     var serverRequested = false
 }
 
-private enum class Screen { Checking, NeedPermission, Partial, NoLock, Unlock, SetPasscode, Server }
+private enum class Screen { Checking, NeedPermission, Partial, NoLock, Unlock, Server }
 
 class MainActivity : FragmentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -59,13 +59,12 @@ class MainActivity : FragmentActivity() {
     private var showSettings by mutableStateOf(false)
     private var showReview by mutableStateOf(false)
     private var showPairing by mutableStateOf(false)
-    private var changingPasscode by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
 
     /** Bumped on resume and after permission results so permission-dependent labels recompute. */
     private var refreshTick by mutableIntStateOf(0)
 
-    private lateinit var passcode: PasscodeStore
+    private var stoppedAt = 0L
     private lateinit var features: FeaturePrefs
 
     private val photoPermission =
@@ -79,7 +78,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        passcode = PasscodeStore(this)
         features = FeaturePrefs(this)
         applyE2eHooks()
         blockCapture()
@@ -106,14 +104,28 @@ class MainActivity : FragmentActivity() {
 
     /**
      * Debug builds only (BuildConfig.DEBUG is false in releases): lets the emulator smoke test skip the
-     * biometric prompt, set the web passcode and switch every feature on, through intent extras.
+     * biometric prompt and switch every feature on, through an intent extra.
      */
     private fun applyE2eHooks() {
         if (!com.example.gallery.BuildConfig.DEBUG) return
-        val code = intent.getStringExtra("e2e_passcode") ?: return
-        passcode.set(code)
+        if (!intent.hasExtra("e2e_passcode")) return
         Feature.values().forEach { features.set(it, true) }
         vm.authenticated = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Remember when the app left the screen, so coming back after a while asks for the phone lock again.
+        if (!isChangingConfigurations && !vm.promptShowing) stoppedAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > RELOCK_AFTER_MS) {
+            vm.authenticated = false
+            vm.authError = null
+        }
+        stoppedAt = 0L
     }
 
     override fun onResume() {
@@ -147,24 +159,7 @@ class MainActivity : FragmentActivity() {
                     showPrompt()
                 },
             )
-            Screen.SetPasscode -> SetPasscodeScreen(
-                isChange = false,
-                onSave = { code ->
-                    passcode.set(code)
-                    refresh()
-                },
-                onCancel = null,
-            )
             Screen.Server -> when {
-                changingPasscode -> SetPasscodeScreen(
-                    isChange = true,
-                    onSave = { code ->
-                        passcode.set(code)
-                        changingPasscode = false
-                        Toast.makeText(this, "Passcode changed", Toast.LENGTH_SHORT).show()
-                    },
-                    onCancel = { changingPasscode = false },
-                )
                 showPairing -> PairingFlow(onClose = { showPairing = false })
                 showReview -> SwipeReviewFlow(onClose = { showReview = false })
                 showSettings -> SettingsContent()
@@ -181,12 +176,12 @@ class MainActivity : FragmentActivity() {
                 onCopy = { copyLink(s.url) },
                 onSettings = { showSettings = true },
                 onStop = { GalleryService.stop(this) },
-                onReview = { showReview = true },
+                onReview = { confirmIdentity("Open swipe review", "Confirm it’s you before you start deleting photos") { showReview = true } },
                 onPair = { showPairing = true },
             )
             ServerState.Starting -> StartingScreen()
             ServerState.NoWifi -> NoWifiScreen()
-            ServerState.Stopped -> if (vm.serverRequested) StoppedScreen() else StartingScreen()
+            ServerState.Stopped -> if (vm.serverRequested) StoppedScreen(onRestart = ::restartServer) else StartingScreen()
             is ServerState.Failed -> FailedScreen(s.message)
         }
     }
@@ -224,7 +219,6 @@ class MainActivity : FragmentActivity() {
                 refreshTick++
             },
             onFix = { r -> onFeatureEnabled(r.feature, force = true) },
-            onChangePasscode = { changingPasscode = true },
             onStopRinging = {},
             onBack = { showSettings = false },
             blockCapture = captureBlocked,
@@ -267,7 +261,7 @@ class MainActivity : FragmentActivity() {
     // ------------------------------------------------------------ flow
 
     /**
-     * Permission -> screen lock -> unlock prompt -> web passcode -> start server. Re-evaluated on every
+     * Permission -> screen lock -> unlock prompt -> start server. Re-evaluated on every
      * resume so that fixing something in Settings (or revoking access) is picked up immediately.
      */
     private fun refresh() {
@@ -276,7 +270,6 @@ class MainActivity : FragmentActivity() {
             !Permissions.fullAccess(this) -> Screen.NeedPermission
             Permissions.hasNoScreenLock(this) -> Screen.NoLock
             !vm.authenticated -> Screen.Unlock
-            !passcode.isSet() -> Screen.SetPasscode
             else -> Screen.Server
         }
         screen = next
@@ -294,37 +287,68 @@ class MainActivity : FragmentActivity() {
 
     private fun showPrompt() {
         if (vm.promptShowing) return
+        vm.promptShowing = true
+        askPhoneLock(
+            title = "Unlock ATD Link",
+            subtitle = "Confirm it’s you to start sharing your phone",
+            onSuccess = {
+                vm.promptShowing = false
+                vm.authError = null
+                vm.authenticated = true
+                refresh()
+            },
+            onError = { message ->
+                vm.promptShowing = false
+                vm.authError = message
+                screen = Screen.Unlock
+            },
+        )
+    }
+
+    /** Asks for the phone's own lock (fingerprint, face or screen lock PIN) before a sensitive action. */
+    private fun confirmIdentity(title: String, subtitle: String, onConfirmed: () -> Unit) {
+        if (vm.promptShowing) return
+        vm.promptShowing = true
+        askPhoneLock(
+            title = title,
+            subtitle = subtitle,
+            onSuccess = {
+                vm.promptShowing = false
+                onConfirmed()
+            },
+            onError = { message ->
+                vm.promptShowing = false
+                if (message.isNotBlank()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+
+    private fun askPhoneLock(title: String, subtitle: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         val authenticators = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
         if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-            vm.authError = "This phone can’t verify you with a fingerprint, face, or passcode right now."
+            onError("This phone can’t verify you with a fingerprint, face, or passcode right now.")
             return
         }
-        vm.promptShowing = true
         val prompt = BiometricPrompt(
             this,
             ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    vm.promptShowing = false
-                    vm.authError = null
-                    vm.authenticated = true
-                    refresh()
-                }
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    vm.promptShowing = false
-                    vm.authError = errString.toString()
-                    screen = Screen.Unlock
-                }
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onError(errString.toString())
             },
         )
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock ATD Link")
-                .setSubtitle("Confirm it’s you to start sharing your phone")
+                .setTitle(title)
+                .setSubtitle(subtitle)
                 .setAllowedAuthenticators(authenticators)
                 .build(),
         )
+    }
+
+    private fun restartServer() {
+        vm.serverRequested = false
+        startServerOnce()
     }
 
     private fun startServerOnce() {
@@ -366,5 +390,10 @@ class MainActivity : FragmentActivity() {
 
     private fun openSecuritySettings() {
         startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+    }
+
+    private companion object {
+        /** Coming back to the app after longer than this asks for the phone lock again. */
+        const val RELOCK_AFTER_MS = 10_000L
     }
 }
