@@ -4,7 +4,7 @@
 
 const UNLOCK = 'gallery_unlock';
 const PASSCODE = process.env.PASSCODE || '';
-const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true };
+const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true };
 for (const f of (process.env.OFF || '').split(',').filter(Boolean)) FEATURES[f] = false;
 const fails = { n: 0, until: 0 };
 
@@ -54,6 +54,7 @@ const featureOf = (p) =>
         : p === '/api/status' ? 'status'
           : p.startsWith('/api/find') || p === '/api/open' ? 'find'
             : p.startsWith('/api/backup') ? 'backup'
+            : p.startsWith('/api/mirror') ? 'mirror'
             : p.startsWith('/api/photos') || p === '/api/albums' || p === '/api/download' || p.startsWith('/api/trash') ? 'photos'
               : null;
 
@@ -85,6 +86,8 @@ export async function handlePhase1(req, url, send, json) {
   if (feat && !FEATURES[feat]) { json(403, { error: 'feature_disabled', feature: feat }); return true; }
 
   const p = url.pathname;
+  if (p === '/api/mirror/status') { json(200, { active: process.env.MIRROR === '1' }); return true; }
+  if (p === '/api/mirror/stream') { json(409, { error: 'not_active' }); return true; }
   if (p === '/api/status') {
     json(200, { name: 'Mock phone', model: 'Pixel 8', androidVersion: '14', batteryPercent: 53, charging: true, storageFreeBytes: 41e9, storageTotalBytes: 128e9 });
     return true;

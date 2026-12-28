@@ -18,6 +18,7 @@ object Notifications {
     const val ID_SERVER = 1
     const val ID_TRASH = 2
     const val ID_OPEN = 3
+    const val ID_MIRROR = 4
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)

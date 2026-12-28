@@ -12,6 +12,7 @@ enum class Feature(val key: String) {
     STATUS("status"),
     FIND("find"),
     BACKUP("backup"),
+    MIRROR("mirror"),
 }
 
 fun interface FeatureFlags {
@@ -85,6 +86,17 @@ interface FindProvider {
     fun isRinging(): Boolean
 }
 
+/** One JPEG picture of the phone screen. [seq] grows with every new picture. */
+class MirrorFrame(val seq: Long, val jpeg: ByteArray)
+
+/** The phone screen as a live stream of pictures. Capture is started on the phone itself, never from the browser. */
+interface MirrorProvider {
+    fun isActive(): Boolean
+
+    /** Waits up to [timeoutMs] for a picture newer than [afterSeq]. Null when none arrived or mirroring stopped. */
+    fun nextFrame(afterSeq: Long, timeoutMs: Long): MirrorFrame?
+}
+
 interface PasscodeVerifier {
     val required: Boolean
     fun verify(code: String): Boolean
@@ -101,6 +113,7 @@ class Services(
     val contacts: ContactsProvider? = null,
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
+    val mirror: MirrorProvider? = null,
     val passcode: PasscodeVerifier? = null,
     val pairing: PairingVerifier? = null,
     val features: FeatureFlags = FeatureFlags { true },

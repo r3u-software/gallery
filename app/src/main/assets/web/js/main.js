@@ -10,12 +10,13 @@ import { app as messages } from './apps/messages.js';
 import { app as contacts } from './apps/contacts.js';
 import { app as files } from './apps/files.js';
 import { app as phone } from './apps/phone.js';
+import { app as mirror } from './apps/mirror.js';
 
 const $ = (id) => document.getElementById(id);
 
 const state = { expired: false, booted: false, session: null, helpShownAt: 0, statusTimer: 0 };
 
-for (const a of [photos, notifications, messages, contacts, files, phone]) shell.register(a);
+for (const a of [photos, notifications, messages, contacts, files, mirror, phone]) shell.register(a);
 
 // ---------------------------------------------------------------- overlays
 
