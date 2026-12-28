@@ -329,7 +329,7 @@ class GalleryServer(
             val p = services.mirror ?: return unavailable()
             val active = p.isActive()
             val control = active && services.features.isEnabled(Feature.CONTROL) && services.mirrorInput?.isConnected() == true
-            return json(Status.OK, "{\"active\":$active,\"control\":$control}")
+            return json(Status.OK, "{\"active\":$active,\"control\":$control,\"quality\":\"${p.quality().key}\"}")
         }
         if (uri == "/api/mirror/input" && method == Method.POST) {
             val p = services.mirror ?: return unavailable()
@@ -347,6 +347,14 @@ class GalleryServer(
                 override fun getRequestStatus(): Int = r.code
                 override fun getDescription(): String = "${r.code}"
             }, r.body).apply { if (tooBig) addHeader("Connection", "close") }
+        }
+        if (uri == "/api/mirror/quality" && method == Method.POST) {
+            val p = services.mirror ?: return unavailable()
+            val q = MirrorQuality.parse(JsonFields.string(readRaw(session), "level"))
+                ?: return json(Status.BAD_REQUEST, "{\"error\":\"unknown level\"}")
+            if (!p.isActive()) return json(Status.CONFLICT, "{\"error\":\"not_active\"}")
+            p.setQuality(q)
+            return json(Status.OK, "{\"ok\":true}")
         }
         if (uri == "/api/mirror/stream" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()

@@ -96,6 +96,12 @@ interface MirrorProvider {
 
     /** Waits up to [timeoutMs] for a picture newer than [afterSeq]. Null when none arrived or mirroring stopped. */
     fun nextFrame(afterSeq: Long, timeoutMs: Long): MirrorFrame?
+
+    /** Current preset. */
+    fun quality(): MirrorQuality = MirrorQuality.DEFAULT
+
+    /** Switches the preset while mirroring keeps running. */
+    fun setQuality(q: MirrorQuality) {}
 }
 
 interface PasscodeVerifier {

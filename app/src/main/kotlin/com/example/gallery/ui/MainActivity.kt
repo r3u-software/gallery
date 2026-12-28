@@ -37,6 +37,7 @@ import com.example.gallery.android.GalleryService
 import com.example.gallery.android.MirrorControl
 import com.example.gallery.android.MirrorHub
 import com.example.gallery.android.MirrorService
+import com.example.gallery.server.MirrorQuality
 import com.example.gallery.android.NotificationHub
 import com.example.gallery.android.Permissions
 import com.example.gallery.android.ServerState
@@ -146,6 +147,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         refreshTick++
         refresh()
+        NotificationHub.ensureBound(this) // access just granted in settings, or left unbound after an update
         BackupScheduler.sync(this) // picks up a permission or switch change made in Android settings
         // A trash request is waiting for the user's answer (e.g. the heads-up notification was missed or
         // notifications are off): surface the system dialog now that the app is in front.
@@ -193,6 +195,8 @@ class MainActivity : FragmentActivity() {
                 mirrorEnabled = features.isEnabled(Feature.MIRROR),
                 mirrorActive = MirrorHub.active,
                 onMirror = ::toggleMirror,
+                mirrorQuality = MirrorHub.level.key,
+                onMirrorQuality = { level -> MirrorQuality.parse(level)?.let { MirrorHub.setQuality(it) } },
                 onReview = { confirmIdentity("Open swipe review", "Confirm it’s you before you start deleting photos") { showReview = true } },
                 onPair = { showPairing = true },
             )
