@@ -36,6 +36,7 @@ import com.example.gallery.android.FeaturePrefs
 import com.example.gallery.android.GalleryService
 import com.example.gallery.android.MirrorHub
 import com.example.gallery.android.MirrorService
+import com.example.gallery.server.MirrorQuality
 import com.example.gallery.android.NotificationHub
 import com.example.gallery.android.Permissions
 import com.example.gallery.android.ServerState
@@ -192,6 +193,8 @@ class MainActivity : FragmentActivity() {
                 mirrorEnabled = features.isEnabled(Feature.MIRROR),
                 mirrorActive = MirrorHub.active,
                 onMirror = ::toggleMirror,
+                mirrorQuality = MirrorHub.quality.key,
+                onMirrorQuality = { level -> MirrorQuality.parse(level)?.let { MirrorHub.setQuality(it) } },
                 onReview = { confirmIdentity("Open swipe review", "Confirm it’s you before you start deleting photos") { showReview = true } },
                 onPair = { showPairing = true },
             )
