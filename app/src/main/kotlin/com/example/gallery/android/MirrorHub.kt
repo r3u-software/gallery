@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.gallery.server.MirrorFrame
 import com.example.gallery.server.MirrorProvider
+import com.example.gallery.server.MirrorQuality
 
 /** Holds the newest screen picture and wakes every waiting browser stream when a new one arrives. */
 object MirrorHub : MirrorProvider {
@@ -16,7 +17,26 @@ object MirrorHub : MirrorProvider {
     var active by mutableStateOf(false)
         private set
 
+    /** Compose reads this to show the current quality on the phone. */
+    var level by mutableStateOf(MirrorQuality.DEFAULT)
+        private set
+
+    /** The capture service listens here so a change from the browser reaches the capture. */
+    @Volatile var onQualityChange: ((MirrorQuality) -> Unit)? = null
+
     @Volatile private var running = false
+
+    /** Sets the level without telling the service (used when the service starts and loads the saved level). */
+    fun restoreQuality(q: MirrorQuality) {
+        level = q
+    }
+
+    override fun quality(): MirrorQuality = level
+
+    override fun setQuality(q: MirrorQuality) {
+        level = q
+        onQualityChange?.invoke(q)
+    }
 
     fun start() {
         synchronized(lock) {

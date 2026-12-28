@@ -246,6 +246,8 @@ fun RunningScreen(
     mirrorEnabled: Boolean = false,
     mirrorActive: Boolean = false,
     onMirror: () -> Unit = {},
+    mirrorQuality: String? = null,
+    onMirrorQuality: (String) -> Unit = {},
 ) = ScreenFrame {
     var showBackup by remember { mutableStateOf(false) }
     StatusPill("Running", Color(0xFF2E9E5B))
@@ -262,6 +264,20 @@ fun RunningScreen(
     if (mirrorEnabled) {
         AppOutlinedButton(onClick = onMirror, modifier = Modifier.fillMaxWidth()) {
             Text(if (mirrorActive) "Stop screen mirror" else "Start screen mirror")
+        }
+        if (mirrorActive && mirrorQuality != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Quality", style = MaterialTheme.typography.bodySmall)
+                listOf("low", "balanced", "high").forEach { level ->
+                    TextButton(onClick = { onMirrorQuality(level) }) {
+                        Text(
+                            level.replaceFirstChar { it.uppercase() },
+                            fontWeight = if (level == mirrorQuality) FontWeight.Bold else FontWeight.Normal,
+                            color = if (level == mirrorQuality) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(10.dp))
     }

@@ -324,7 +324,15 @@ class GalleryServer(
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
         if (uri == "/api/mirror/status" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()
-            return json(Status.OK, "{\"active\":${p.isActive()}}")
+            return json(Status.OK, "{\"active\":${p.isActive()},\"quality\":\"${p.quality().key}\"}")
+        }
+        if (uri == "/api/mirror/quality" && method == Method.POST) {
+            val p = services.mirror ?: return unavailable()
+            val q = MirrorQuality.parse(JsonFields.string(readRaw(session), "level"))
+                ?: return json(Status.BAD_REQUEST, "{\"error\":\"unknown level\"}")
+            if (!p.isActive()) return json(Status.CONFLICT, "{\"error\":\"not_active\"}")
+            p.setQuality(q)
+            return json(Status.OK, "{\"ok\":true}")
         }
         if (uri == "/api/mirror/stream" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()
