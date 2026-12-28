@@ -79,11 +79,8 @@ ok "401 without cookie"
 [ "$(code -c "$JAR" "$BASE/?t=$TOKEN")" = "303" ] || fail "token handshake should be 303"
 grep -q HttpOnly "$JAR" || fail "cookie must be HttpOnly"
 ok "token handshake sets an HttpOnly cookie"
-[ "$(code -b "$JAR" "$BASE/api/photos")" = "423" ] || fail "passcode gate should answer 423"
-ok "passcode gate locks the API"
-[ "$(code -b "$JAR" -c "$JAR" -X POST -H 'Content-Type: application/json' -d '{"passcode":"nope"}' "$BASE/api/login")" = "403" ] || fail "wrong passcode should be 403"
-[ "$(code -b "$JAR" -c "$JAR" -X POST -H 'Content-Type: application/json' -d "{\"passcode\":\"$PASS\"}" "$BASE/api/login")" = "200" ] || fail "right passcode should be 200"
-ok "passcode login"
+[ "$(code -b "$JAR" "$BASE/api/photos")" = "200" ] || fail "the cookie alone should open the API (no web passcode)"
+ok "cookie opens the API"
 
 # --- web UI is served ---
 has "R3U" -b "$JAR" "$BASE/" || fail "web UI not served"

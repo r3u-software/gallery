@@ -27,7 +27,7 @@ installed on the owner's PC for development.** `.devcontainer/` gives JDK 17 + A
 
 - Product name "R3U | Phone Link". Open question still unanswered: "Phone Link" is Microsoft's product name (possible confusion).
 - Cloud-only workflow. "Silence means yes" for autonomous work, except: never create accounts or enter payment details, and ask before anything outward-facing that is hard to undo.
-- Security model: random token per server start, HttpOnly + SameSite=Strict cookie, private-IP clients only, a second unlock cookie after the web passcode (423 Locked), per-feature switches enforced server-side (403), lockout with doubling delay (429). Plain HTTP on the LAN is a documented limit.
+- Security model: random token per server start, HttpOnly + SameSite=Strict cookie, private-IP clients only, per-feature switches enforced server-side (403), lockout with doubling delay (429). Plain HTTP on the LAN is a documented limit.
 - Dashboard layout: OneNote for Windows 10 style (decided after the owner rejected the earlier tab layout).
 - **Drive backup** (owner's explicit requirements):
   - Individual files, not zip batches (zipping saves no space: photos and videos are already compressed).
@@ -37,7 +37,7 @@ installed on the owner's PC for development.** `.devcontainer/` gives JDK 17 + A
   - Album sub-folders are ON in the owner's script. Newest first across all albums, so an album's folder only appears when its first photo comes up.
   - Never deletes from Drive. Duplicates are matched on name + size + taken time.
   - It runs inside the foreground service (a loop) with a WorkManager job as fallback. "Wi-Fi only" means Wi-Fi/Ethernet transport, not "unmetered".
-- Screenshots and screen recording are blocked in release builds (FLAG_SECURE) by default, with a switch in **Features and passcode**. Debug builds are never blocked so CI can take documentation screenshots.
+- Screenshots and screen recording are blocked in release builds (FLAG_SECURE) by default, with a switch in **Features**. Debug builds are never blocked so CI can take documentation screenshots.
 - Phases 2-4 (reach the phone from anywhere, accounts and pairing, screen mirroring) are ON HOLD. Phases 2-3 would need a Cloud account that the owner creates.
 
 ## Carrying on from the repo alone
@@ -83,3 +83,5 @@ installed on the owner's PC for development.** `.devcontainer/` gives JDK 17 + A
 ## Working agreement with the owner
 
 The owner has been clear and fast to lose patience with repeats: act, verify, then report in plain language; don't ask what the code or this file already answers; never put secrets in chat unless they are the thing being delivered; confirm before anything outward-facing or irreversible (deploying publicly, granting permissions, releasing something that changes what is already installed).
+
+- The web passcode was removed in v1.10: the phone's own lock (fingerprint, face or screen lock) is asked on every return to the app after 10 seconds away and before Swipe review. The server still supports a passcode gate when `Services.passcode` is set, but the app no longer sets one.

@@ -63,15 +63,8 @@ done
 sleep 3
 shot a1-running
 
-tap_text "Features and passcode"
+tap_text "Features"
 shot a2-features
-
-# more switches than fit on screen: scroll down to the passcode button
-adb shell input swipe 540 1900 540 500 300
-sleep 1
-tap_text "Change web passcode"
-shot a3-passcode
-tap_text "Cancel" || true
 
 # notification shade with the ongoing "ATD Link is running" notification
 adb shell cmd statusbar expand-notifications

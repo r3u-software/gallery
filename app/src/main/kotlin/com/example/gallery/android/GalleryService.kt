@@ -67,8 +67,8 @@ class GalleryService : Service() {
         // Must happen within seconds of startForegroundService(), so do it before anything else.
         enterForeground(Notifications.server(this, "Starting…"))
 
-        if (!Permissions.fullAccess(this) || Permissions.hasNoScreenLock(this) || !PasscodeStore(this).isSet()) {
-            ServerStateHolder.state = ServerState.Failed("Full photo access, a screen lock and a web passcode are required.")
+        if (!Permissions.fullAccess(this) || Permissions.hasNoScreenLock(this)) {
+            ServerStateHolder.state = ServerState.Failed("Full photo access and a screen lock are required.")
             shutdown(keepState = true)
             return
         }
@@ -90,7 +90,6 @@ class GalleryService : Service() {
             contacts = ContactsProviderImpl(this),
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
-            passcode = PasscodeStore(this),
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },
