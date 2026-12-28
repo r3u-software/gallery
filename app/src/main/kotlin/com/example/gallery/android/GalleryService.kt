@@ -90,6 +90,7 @@ class GalleryService : Service() {
             contacts = ContactsProviderImpl(this),
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
+            mirror = MirrorHub,
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },
@@ -249,6 +250,7 @@ class GalleryService : Service() {
         videoObserver?.let { contentResolver.unregisterContentObserver(it) }
         videoObserver = null
         BackupLoop.stop()
+        MirrorService.stop(this)
         stopServer()
         findProvider?.stop()
         findProvider = null

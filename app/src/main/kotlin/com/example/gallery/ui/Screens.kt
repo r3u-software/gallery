@@ -166,6 +166,9 @@ fun RunningScreen(
     onStop: () -> Unit,
     onReview: () -> Unit = {},
     onPair: () -> Unit = {},
+    mirrorEnabled: Boolean = false,
+    mirrorActive: Boolean = false,
+    onMirror: () -> Unit = {},
 ) = ScreenFrame {
     var showBackup by remember { mutableStateOf(false) }
     StatusPill("Running", Color(0xFF2E9E5B))
@@ -179,6 +182,12 @@ fun RunningScreen(
     Spacer(Modifier.height(10.dp))
     OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
     Spacer(Modifier.height(10.dp))
+    if (mirrorEnabled) {
+        OutlinedButton(onClick = onMirror, modifier = Modifier.fillMaxWidth()) {
+            Text(if (mirrorActive) "Stop screen mirror" else "Start screen mirror")
+        }
+        Spacer(Modifier.height(10.dp))
+    }
     OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features") }
     Spacer(Modifier.height(6.dp))
     TextButton(onClick = { showBackup = !showBackup }) {

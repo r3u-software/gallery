@@ -313,6 +313,7 @@ class GalleryServer(
         uri == "/api/status" -> Feature.STATUS
         uri.startsWith("/api/find") || uri == "/api/open" -> Feature.FIND
         uri.startsWith("/api/backup") -> Feature.BACKUP
+        uri.startsWith("/api/mirror") -> Feature.MIRROR
         else -> null
     }
 
@@ -321,6 +322,17 @@ class GalleryServer(
     // ---------------------------------------------------------------- Phase 1: device features
 
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
+        if (uri == "/api/mirror/status" && method == Method.GET) {
+            val p = services.mirror ?: return unavailable()
+            return json(Status.OK, "{\"active\":${p.isActive()}}")
+        }
+        if (uri == "/api/mirror/stream" && method == Method.GET) {
+            val p = services.mirror ?: return unavailable()
+            if (!p.isActive()) return json(Status.CONFLICT, "{\"error\":\"not_active\"}")
+            return newChunkedResponse(Status.OK, "multipart/x-mixed-replace; boundary=frame", MjpegInputStream(p)).apply {
+                addHeader("Cache-Control", "no-store")
+            }
+        }
         if (uri == "/api/status" && method == Method.GET) {
             val p = services.status ?: return unavailable()
             return json(Status.OK, Json.status(p.status()))

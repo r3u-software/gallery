@@ -16,6 +16,7 @@
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
@@ -132,6 +133,16 @@
           <div class="clip" id="clipBox" hidden>
             <div class="clip-card"><span class="eyebrow">From phone</span><p id="clipFromPhone" class="clip-text">Nothing shared yet. Share text to ATD Link on the phone.</p><button type="button" class="btn ghost" id="clipCopy" hidden>Copy</button></div>
             <div class="clip-card"><span class="eyebrow">To phone</span><textarea id="clipToPhone" rows="3" placeholder="Type or paste text to put on the phone's clipboard"></textarea><button type="button" class="btn" id="clipSend">Send to phone</button></div>
+          </div>
+        </section>
+
+        <!-- Screen mirror -->
+        <section class="view" id="view-mirror" hidden aria-label="Screen">
+          <div class="ctitle"><h1>Screen</h1><span class="muted">Watch this phone's screen. View only.</span></div>
+          <img id="mirrorImg" class="mirror-img" alt="Live view of the phone screen" hidden>
+          <div class="empty-box" id="mirrorOff">
+            <h3>Screen mirror is not running</h3>
+            <p class="muted">On the phone, open ATD Link and tap <b>Start screen mirror</b>, then allow Android's screen-share prompt. Stop it there any time.</p>
           </div>
         </section>
 

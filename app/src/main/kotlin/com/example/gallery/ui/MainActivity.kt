@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.os.PersistableBundle
 import android.os.SystemClock
@@ -33,6 +34,8 @@ import com.example.gallery.android.BackupScheduler
 import com.example.gallery.android.CapturePrefs
 import com.example.gallery.android.FeaturePrefs
 import com.example.gallery.android.GalleryService
+import com.example.gallery.android.MirrorHub
+import com.example.gallery.android.MirrorService
 import com.example.gallery.android.NotificationHub
 import com.example.gallery.android.Permissions
 import com.example.gallery.android.ServerState
@@ -72,6 +75,16 @@ class MainActivity : FragmentActivity() {
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+
+    private val screenCapture =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            if (result.resultCode == RESULT_OK && data != null) {
+                MirrorService.start(this, result.resultCode, data)
+            } else {
+                Toast.makeText(this, "Screen sharing wasn’t allowed", Toast.LENGTH_SHORT).show()
+            }
+        }
 
     private val smsPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refreshTick++ }
@@ -176,6 +189,9 @@ class MainActivity : FragmentActivity() {
                 onCopy = { copyLink(s.url) },
                 onSettings = { showSettings = true },
                 onStop = { GalleryService.stop(this) },
+                mirrorEnabled = features.isEnabled(Feature.MIRROR),
+                mirrorActive = MirrorHub.active,
+                onMirror = ::toggleMirror,
                 onReview = { confirmIdentity("Open swipe review", "Confirm it’s you before you start deleting photos") { showReview = true } },
                 onPair = { showPairing = true },
             )
@@ -208,6 +224,7 @@ class MainActivity : FragmentActivity() {
                 "Grant permission",
             ),
             row(Feature.FILES, "Files and clipboard", "Send files and text between phone and computer", null, null),
+            row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. View only, and you start it from this app each time", null, null),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
         )
         SettingsScreen(
@@ -344,6 +361,16 @@ class MainActivity : FragmentActivity() {
                 .setAllowedAuthenticators(authenticators)
                 .build(),
         )
+    }
+
+    private fun toggleMirror() {
+        if (MirrorHub.active) {
+            MirrorService.stop(this)
+            return
+        }
+        confirmIdentity("Share your screen", "Confirm it’s you before your computer can see this phone’s screen") {
+            screenCapture.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        }
     }
 
     private fun restartServer() {
