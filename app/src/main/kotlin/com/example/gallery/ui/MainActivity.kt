@@ -260,7 +260,6 @@ class MainActivity : FragmentActivity() {
                         refreshTick++
                     }
                 } else if (on && r.feature == Feature.CONTROL) {
-                if (on && r.feature == Feature.CONTROL) {
                     confirmIdentity("Allow computer control", "Confirm it’s you before your computer can tap and type on this phone") {
                         features.set(Feature.CONTROL, true)
                         onFeatureEnabled(Feature.CONTROL)
