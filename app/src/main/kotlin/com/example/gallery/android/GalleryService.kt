@@ -85,6 +85,7 @@ class GalleryService : Service() {
             notifications = NotificationsProviderImpl(this),
             messages = SmsProviderImpl(this),
             files = SharedFilesProvider(this),
+            browse = PhoneFiles.browser(),
             clipboard = ClipboardHubProvider(this),
             find = ring,
             contacts = ContactsProviderImpl(this),

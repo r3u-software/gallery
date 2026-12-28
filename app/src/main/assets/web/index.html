@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233d5afe'/%3E%3Cpath d='M7 22l6-7 4 5 3-3 5 5z' fill='%23fff'/%3E%3Ccircle cx='12' cy='11' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/browse.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -46,6 +47,12 @@
     <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/><path d="m13 10 3 3-3 3"/></symbol>
+    <symbol id="i-folderplus" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 11v6"/><path d="M9 14h6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
   </defs></svg>
 
   <a class="skip" href="#contentArea">Skip to content</a>
@@ -123,7 +130,7 @@
 
         <!-- Files -->
         <section class="view" id="view-files" hidden aria-label="Files">
-          <div class="ctitle"><h1 id="filesTitle">Files</h1><span class="muted">Send files to the phone, or share from any app on the phone to ATD Link to get them here.</span></div>
+          <div class="ctitle" id="filesHead"><h1 id="filesTitle">Files</h1><span class="muted">Send files to the phone, or share from any app on the phone to ATD Link to get them here.</span></div>
           <div id="filesBox">
             <label class="drop" id="drop" for="fileInput">
               <input type="file" id="fileInput" multiple hidden>
@@ -131,6 +138,29 @@
               <div class="progress" id="uploadProgress" hidden><div class="bar" id="uploadBar"></div></div>
             </label>
             <div id="fileList" class="stack"></div>
+          </div>
+          <!-- Phone file manager (shown for Places and Trash; the blocks above and below are Sent from computer and Clipboard) -->
+          <div class="fm" id="fm" hidden>
+            <div class="fm-top">
+              <button type="button" class="btn ghost fm-up" id="fmUp" title="Up one folder" aria-label="Up one folder"></button>
+              <nav class="crumbs" id="fmCrumbs" aria-label="Folder path"></nav>
+            </div>
+            <div class="fm-tools" id="fmTools" role="toolbar" aria-label="File actions"></div>
+            <div class="fm-progress" id="fmProgress" hidden><span id="fmProgressText">Uploading…</span><div class="progress"><div class="bar" id="fmProgressBar"></div></div></div>
+            <div class="fm-main">
+              <div class="fm-list" id="fmList" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Files and folders">
+                <div class="fm-head" id="fmHead"></div>
+                <div id="fmRows"></div>
+                <div class="fm-dropnote" aria-hidden="true"><strong>Drop files to upload</strong><span id="fmDropWhere"></span></div>
+              </div>
+              <aside class="fm-prev" id="fmPrev" aria-label="Preview" aria-live="polite"></aside>
+            </div>
+            <div class="fm-foot">
+              <div class="storage" role="img" id="fmStorage" hidden><div class="bar" id="fmStorageBar"></div></div>
+              <span class="muted" id="fmStorageText"></span>
+              <span class="muted fm-hint">Ctrl or Shift to pick several · F2 rename · Delete · drop files to upload</span>
+            </div>
+            <input type="file" id="fmFileInput" multiple hidden>
           </div>
           <div class="clip" id="clipBox" hidden>
             <div class="clip-card"><span class="eyebrow">From phone</span><p id="clipFromPhone" class="clip-text">Nothing shared yet. Share text to ATD Link on the phone.</p><button type="button" class="btn ghost" id="clipCopy" hidden>Copy</button></div>

@@ -315,6 +315,7 @@ class GalleryServer(
         uri.startsWith("/api/backup") -> Feature.BACKUP
         uri == "/api/mirror/input" -> Feature.CONTROL
         uri.startsWith("/api/mirror") -> Feature.MIRROR
+        uri == "/api/browse" || uri.startsWith("/api/browse/") -> Feature.BROWSE
         else -> null
     }
 
@@ -325,6 +326,11 @@ class GalleryServer(
     // ---------------------------------------------------------------- Phase 1: device features
 
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
+        if (uri == "/api/browse" || uri.startsWith("/api/browse/")) {
+            val b = services.browse ?: return unavailable()
+            val body = if (method == Method.POST) parsed(session) else null
+            return BrowseApi(b, zipStreamer).handle(session, uri, method, body?.raw, body?.files ?: emptyMap())
+        }
         if (uri == "/api/mirror/status" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()
             val active = p.isActive()

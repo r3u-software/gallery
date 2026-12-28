@@ -13,6 +13,7 @@ enum class Feature(val key: String) {
     FIND("find"),
     BACKUP("backup"),
     MIRROR("mirror"),
+    BROWSE("browse"),
     CONTROL("control"),
 }
 
@@ -120,6 +121,7 @@ class Services(
     val contacts: ContactsProvider? = null,
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
+    val browse: FileBrowser? = null,
     val mirror: MirrorProvider? = null,
     val mirrorInput: MirrorInput? = null,
     val passcode: PasscodeVerifier? = null,

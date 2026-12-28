@@ -40,6 +40,7 @@ import com.example.gallery.android.MirrorService
 import com.example.gallery.server.MirrorQuality
 import com.example.gallery.android.NotificationHub
 import com.example.gallery.android.Permissions
+import com.example.gallery.android.PhoneFiles
 import com.example.gallery.android.ServerState
 import com.example.gallery.android.ServerStateHolder
 import com.example.gallery.android.TrashCoordinator
@@ -229,7 +230,13 @@ class MainActivity : FragmentActivity() {
                 "Grant permission",
             ),
             row(Feature.FILES, "Files and clipboard", "Send files and text between phone and computer", null, null),
-            row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. View only, and you start it from this app each time", null, null),
+            row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. You start it from this app each time", null, null),
+            row(
+                Feature.BROWSE, "Browse phone files",
+                "Your computer will be able to see, rename, move and delete files on this phone (deleted items go to a Trash folder first). Needs All files access",
+                if (PhoneFiles.hasAccess()) null else "Needs “All files access” in Android settings",
+                "Open settings",
+            ),
             row(
                 Feature.CONTROL, "Computer control",
                 "Your computer can tap, swipe and type on this phone, only while screen mirror is on. Some secure screens and password fields can’t be controlled",
@@ -242,7 +249,17 @@ class MainActivity : FragmentActivity() {
             rows = rows,
             ringing = false,
             onToggle = { r, on ->
-                if (on && r.feature == Feature.CONTROL) {
+                if (r.feature == Feature.BROWSE && on) {
+                    // Seeing and deleting every file is the most powerful switch: ask for the phone lock first.
+                    confirmIdentity(
+                        "Allow browsing phone files",
+                        "Confirm it’s you: your computer will be able to see, rename, move and delete files on this phone",
+                    ) {
+                        features.set(r.feature, true)
+                        onFeatureEnabled(r.feature)
+                        refreshTick++
+                    }
+                } else if (on && r.feature == Feature.CONTROL) {
                     confirmIdentity("Allow computer control", "Confirm it’s you before your computer can tap and type on this phone") {
                         features.set(Feature.CONTROL, true)
                         onFeatureEnabled(Feature.CONTROL)
@@ -292,6 +309,12 @@ class MainActivity : FragmentActivity() {
                 if (force || !MirrorControl.isConnected()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             Feature.CONTACTS ->
                 if (!contactsGranted()) smsPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+            Feature.BROWSE ->
+                if (force || !PhoneFiles.hasAccess()) {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")),
+                    )
+                }
             else -> Unit
         }
     }
