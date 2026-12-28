@@ -19,6 +19,10 @@ const SHORTCUTS = [
     ['← / →', 'Previous / next photo'], ['+ / −', 'Zoom in / out'], ['0', 'Fit to screen'],
     ['d', 'Download photo'], ['Esc', 'Close viewer'],
   ]],
+  ['Files', [
+    ['↑ ↓', 'Move between items'], ['Ctrl A', 'Select all'], ['Enter', 'Open folder or download file'],
+    ['F2', 'Rename'], ['Delete', 'Move to Trash'], ['Backspace', 'Up one folder'],
+  ]],
   ['Anywhere', [['/', 'Search'], ['?', 'Show this help'], ['Esc', 'Close help']]],
 ];
 

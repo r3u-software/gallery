@@ -38,6 +38,7 @@ import com.example.gallery.android.MirrorHub
 import com.example.gallery.android.MirrorService
 import com.example.gallery.android.NotificationHub
 import com.example.gallery.android.Permissions
+import com.example.gallery.android.PhoneFiles
 import com.example.gallery.android.ServerState
 import com.example.gallery.android.ServerStateHolder
 import com.example.gallery.android.TrashCoordinator
@@ -225,15 +226,33 @@ class MainActivity : FragmentActivity() {
             ),
             row(Feature.FILES, "Files and clipboard", "Send files and text between phone and computer", null, null),
             row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. View only, and you start it from this app each time", null, null),
+            row(
+                Feature.BROWSE, "Browse phone files",
+                "Your computer will be able to see, rename, move and delete files on this phone (deleted items go to a Trash folder first). Needs All files access",
+                if (PhoneFiles.hasAccess()) null else "Needs “All files access” in Android settings",
+                "Open settings",
+            ),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
         )
         SettingsScreen(
             rows = rows,
             ringing = false,
             onToggle = { r, on ->
-                features.set(r.feature, on)
-                if (on) onFeatureEnabled(r.feature)
-                refreshTick++
+                if (r.feature == Feature.BROWSE && on) {
+                    // Seeing and deleting every file is the most powerful switch: ask for the phone lock first.
+                    confirmIdentity(
+                        "Allow browsing phone files",
+                        "Confirm it’s you: your computer will be able to see, rename, move and delete files on this phone",
+                    ) {
+                        features.set(r.feature, true)
+                        onFeatureEnabled(r.feature)
+                        refreshTick++
+                    }
+                } else {
+                    features.set(r.feature, on)
+                    if (on) onFeatureEnabled(r.feature)
+                    refreshTick++
+                }
             },
             onFix = { r -> onFeatureEnabled(r.feature, force = true) },
             onStopRinging = {},
@@ -271,6 +290,12 @@ class MainActivity : FragmentActivity() {
                 }
             Feature.CONTACTS ->
                 if (!contactsGranted()) smsPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+            Feature.BROWSE ->
+                if (force || !PhoneFiles.hasAccess()) {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")),
+                    )
+                }
             else -> Unit
         }
     }

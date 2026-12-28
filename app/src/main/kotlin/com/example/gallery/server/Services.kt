@@ -13,6 +13,7 @@ enum class Feature(val key: String) {
     FIND("find"),
     BACKUP("backup"),
     MIRROR("mirror"),
+    BROWSE("browse"),
 }
 
 fun interface FeatureFlags {
@@ -113,6 +114,7 @@ class Services(
     val contacts: ContactsProvider? = null,
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
+    val browse: FileBrowser? = null,
     val mirror: MirrorProvider? = null,
     val passcode: PasscodeVerifier? = null,
     val pairing: PairingVerifier? = null,
