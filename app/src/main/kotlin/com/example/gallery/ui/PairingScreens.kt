@@ -1,5 +1,8 @@
 package com.example.gallery.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -106,11 +109,34 @@ fun PairingFlow(onClose: () -> Unit) {
                 TextButton(onClick = onClose) { Text("Close") }
             }
             Text(
-                "On your computer, open your ATD Link pairing page and type this PIN. You only do this once per browser.",
+                "On your computer, open the ATD Link pairing page below and type this PIN. You only do this once per browser.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
             )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        PAIRING_PAGE_URL,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = {
+                            val cm = context.getSystemService(ClipboardManager::class.java)
+                            cm.setPrimaryClip(ClipData.newPlainText("ATD Link pairing page", PAIRING_PAGE_URL))
+                            Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
+                        },
+                    ) { Text("Copy") }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -209,3 +235,6 @@ private fun PinCard(pin: PinResult?, now: Long) {
 }
 
 private fun shortDate(iso: String): String = iso.take(10).ifBlank { "recently" }
+
+/** Where the laptop types the PIN. It is a page on the project's GitHub Pages site, not on the phone. */
+private const val PAIRING_PAGE_URL = "https://r3u-software.github.io/gallery/pair.html"

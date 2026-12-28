@@ -92,6 +92,7 @@ class GalleryService : Service() {
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
             mirror = MirrorHub,
+            mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },
@@ -130,6 +131,7 @@ class GalleryService : Service() {
             if (!Permissions.fullAccess(this@GalleryService) || Permissions.hasNoScreenLock(this@GalleryService)) {
                 shutdown()
             } else {
+                NotificationHub.ensureBound(this@GalleryService) // granted but not bound yet (e.g. right after an update)
                 main.postDelayed(this, WATCHDOG_MS)
             }
         }
