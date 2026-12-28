@@ -18,7 +18,7 @@ object MirrorHub : MirrorProvider {
         private set
 
     /** Compose reads this to show the current quality on the phone. */
-    var quality by mutableStateOf(MirrorQuality.DEFAULT)
+    var level by mutableStateOf(MirrorQuality.DEFAULT)
         private set
 
     /** The capture service listens here so a change from the browser reaches the capture. */
@@ -28,13 +28,13 @@ object MirrorHub : MirrorProvider {
 
     /** Sets the level without telling the service (used when the service starts and loads the saved level). */
     fun restoreQuality(q: MirrorQuality) {
-        quality = q
+        level = q
     }
 
-    override fun quality(): MirrorQuality = quality
+    override fun quality(): MirrorQuality = level
 
     override fun setQuality(q: MirrorQuality) {
-        quality = q
+        level = q
         onQualityChange?.invoke(q)
     }
 

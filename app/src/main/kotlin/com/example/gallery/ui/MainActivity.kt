@@ -193,7 +193,7 @@ class MainActivity : FragmentActivity() {
                 mirrorEnabled = features.isEnabled(Feature.MIRROR),
                 mirrorActive = MirrorHub.active,
                 onMirror = ::toggleMirror,
-                mirrorQuality = MirrorHub.quality.key,
+                mirrorQuality = MirrorHub.level.key,
                 onMirrorQuality = { level -> MirrorQuality.parse(level)?.let { MirrorHub.setQuality(it) } },
                 onReview = { confirmIdentity("Open swipe review", "Confirm it’s you before you start deleting photos") { showReview = true } },
                 onPair = { showPairing = true },
