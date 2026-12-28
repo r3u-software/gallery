@@ -1,6 +1,26 @@
 package com.example.gallery.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,18 +70,58 @@ import com.example.gallery.android.ServerState
 
 @Composable
 private fun ScreenFrame(content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .systemBarsPadding()
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            content = content,
-        )
+    val bg = MaterialTheme.colorScheme.background
+    val glow = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+    // Each screen eases in: it fades up from a little below. Android's "remove animations" setting turns it off.
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    Surface(modifier = Modifier.fillMaxSize(), color = bg) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(glow, bg), endY = 900f))) {
+            AnimatedVisibility(
+                visibleState = shown,
+                enter = fadeIn(tween(380, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(420, easing = FastOutSlowInEasing)) { it / 18 },
+            ) {
+                Column(
+                    modifier = Modifier
+                        .systemBarsPadding()
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    content = content,
+                )
+            }
+        }
     }
+}
+
+/** Primary button: roomy, fully rounded, and it dips a little while pressed. */
+@Composable
+private fun AppButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "press")
+    Button(
+        onClick = onClick,
+        interactionSource = source,
+        modifier = modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+        content = content,
+    )
+}
+
+/** Secondary button, same feel as [AppButton]. */
+@Composable
+private fun AppOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "press")
+    OutlinedButton(
+        onClick = onClick,
+        interactionSource = source,
+        modifier = modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+        content = content,
+    )
 }
 
 @Composable
@@ -90,8 +150,25 @@ private fun StatusPill(text: String, color: Color) {
             .background(color.copy(alpha = 0.16f))
             .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(8.dp))
+        val pulse = rememberInfiniteTransition(label = "pulse")
+        val ring by pulse.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
+            label = "ring",
+        )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(18.dp)) {
+            Box(
+                Modifier
+                    .size(9.dp)
+                    .graphicsLayer { scaleX = 1f + ring * 1.1f; scaleY = 1f + ring * 1.1f }
+                    .alpha((1f - ring) * 0.55f)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+        }
+        Spacer(Modifier.width(4.dp))
         Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -100,30 +177,30 @@ private fun StatusPill(text: String, color: Color) {
 fun PermissionScreen(onGrant: () -> Unit, onSettings: () -> Unit) = ScreenFrame {
     Title("Allow access to your photos")
     Body("ATD Link needs access to all your photos to show them on your computer. Choose “Allow all” when Android asks.")
-    Button(onClick = onGrant, modifier = Modifier.fillMaxWidth()) { Text("Allow photo access") }
+    AppButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) { Text("Allow photo access") }
     Spacer(Modifier.height(10.dp))
-    OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Open app settings") }
+    AppOutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Open app settings") }
 }
 
 @Composable
 fun PartialAccessScreen(onSettings: () -> Unit) = ScreenFrame {
     Title("Full photo access is required")
     Body("You allowed only some photos. ATD Link can’t show your whole library that way. Open settings, tap Photos and videos, and choose “Allow all”.")
-    Button(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Fix in settings") }
+    AppButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Fix in settings") }
 }
 
 @Composable
 fun NoScreenLockScreen(onSettings: () -> Unit) = ScreenFrame {
     Title("Set a screen lock first")
     Body("ATD Link shares your phone over Wi-Fi, so it only runs on phones protected by a PIN, pattern, password, or fingerprint. Set one up, then come back.")
-    Button(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Open security settings") }
+    AppButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Open security settings") }
 }
 
 @Composable
 fun UnlockScreen(message: String?, onUnlock: () -> Unit) = ScreenFrame {
     Title("Unlock to continue")
     Body(message ?: "Confirm it’s you with your fingerprint, face, or passcode to start sharing.")
-    Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth()) { Text("Unlock") }
+    AppButton(onClick = onUnlock, modifier = Modifier.fillMaxWidth()) { Text("Unlock") }
 }
 
 @Composable
@@ -147,7 +224,7 @@ fun StoppedScreen(onRestart: () -> Unit) = ScreenFrame {
     Spacer(Modifier.height(20.dp))
     Title("Server stopped")
     Body("Nothing is shared while the server is stopped.")
-    Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Restart server") }
+    AppButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Restart server") }
 }
 
 @Composable
@@ -178,17 +255,17 @@ fun RunningScreen(
     Body("Use it on your home Wi-Fi or your phone’s personal hotspot only. The connection is not encrypted, so avoid public or shared Wi-Fi.")
 
     Spacer(Modifier.height(18.dp))
-    Button(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text("Activate pairing") }
+    AppButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) { Text("Activate pairing") }
     Spacer(Modifier.height(10.dp))
-    OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
+    AppOutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text("Swipe review") }
     Spacer(Modifier.height(10.dp))
     if (mirrorEnabled) {
-        OutlinedButton(onClick = onMirror, modifier = Modifier.fillMaxWidth()) {
+        AppOutlinedButton(onClick = onMirror, modifier = Modifier.fillMaxWidth()) {
             Text(if (mirrorActive) "Stop screen mirror" else "Start screen mirror")
         }
         Spacer(Modifier.height(10.dp))
     }
-    OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features") }
+    AppOutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Features") }
     Spacer(Modifier.height(6.dp))
     TextButton(onClick = { showBackup = !showBackup }) {
         Text(if (showBackup) "Hide backup link" else "Backup: show link and QR code")
@@ -222,11 +299,11 @@ fun RunningScreen(
             )
         }
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy link") }
+        AppOutlinedButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) { Text("Copy link") }
     }
 
     Spacer(Modifier.height(10.dp))
-    OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Stop server") }
+    AppOutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Stop server") }
 
     Text(
         "Starts automatically when you open the app.",
@@ -303,8 +380,8 @@ fun SettingsScreen(
         }
     }
     if (ringing) {
-        Button(onClick = onStopRinging, modifier = Modifier.fillMaxWidth()) { Text("Stop ringing") }
+        AppButton(onClick = onStopRinging, modifier = Modifier.fillMaxWidth()) { Text("Stop ringing") }
         Spacer(Modifier.height(10.dp))
     }
-    Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
+    AppButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Done") }
 }
