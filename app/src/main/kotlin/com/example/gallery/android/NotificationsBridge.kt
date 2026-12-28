@@ -127,6 +127,32 @@ object NotificationHub {
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
     fun componentName(context: Context) = ComponentName(context, GalleryNotificationListener::class.java)
+
+    @Volatile private var lastRebindAt = 0L
+
+    /**
+     * After a reinstall or update Android can leave the listener unbound even though the user has already
+     * granted Notification access, so the dashboard keeps saying access is off. Asking for a rebind (after
+     * switching the component off and on, which also wakes a component some phones have parked) fixes that
+     * without the user toggling anything. Rate limited, and a no-op when access is missing or already bound.
+     */
+    fun ensureBound(context: Context) {
+        if (connected || !isAccessGranted(context)) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastRebindAt != 0L && now - lastRebindAt < REBIND_GAP_MS) return
+        lastRebindAt = now
+        val name = componentName(context)
+        try {
+            val pm = context.packageManager
+            pm.setComponentEnabledSetting(name, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            pm.setComponentEnabledSetting(name, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            NotificationListenerService.requestRebind(name)
+        } catch (_: RuntimeException) {
+            // Nothing more can be done from here; the Features screen still points the user to the settings page.
+        }
+    }
+
+    private const val REBIND_GAP_MS = 20_000L
 }
 
 class NotificationsProviderImpl(private val context: Context) : NotificationsProvider {

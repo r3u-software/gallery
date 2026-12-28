@@ -129,6 +129,7 @@ class GalleryService : Service() {
             if (!Permissions.fullAccess(this@GalleryService) || Permissions.hasNoScreenLock(this@GalleryService)) {
                 shutdown()
             } else {
+                NotificationHub.ensureBound(this@GalleryService) // granted but not bound yet (e.g. right after an update)
                 main.postDelayed(this, WATCHDOG_MS)
             }
         }

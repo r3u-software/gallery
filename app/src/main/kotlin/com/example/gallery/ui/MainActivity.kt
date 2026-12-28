@@ -145,6 +145,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         refreshTick++
         refresh()
+        NotificationHub.ensureBound(this) // access just granted in settings, or left unbound after an update
         BackupScheduler.sync(this) // picks up a permission or switch change made in Android settings
         // A trash request is waiting for the user's answer (e.g. the heads-up notification was missed or
         // notifications are off): surface the system dialog now that the app is in front.
