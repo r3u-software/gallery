@@ -3,6 +3,7 @@
 import { getJSON } from '../api.js';
 import { el } from '../ui.js';
 import { shell } from '../shell.js';
+import { control } from './mirror-control.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,8 +38,10 @@ async function poll() {
   try {
     const s = await getJSON('/api/mirror/status');
     setActive(!!s.active);
+    control.sync(!!s.control);
   } catch {
     setActive(false);
+    control.sync(false);
   }
 }
 
@@ -57,6 +60,7 @@ export const app = {
   searchPlaceholder: 'Search',
 
   mount() {
+    control.attach($('mirrorImg'), () => { if (shell.active === app) shell.refreshRibbon(); });
     // The stream ends when the phone stops sharing or the connection drops: show the "not running" card.
     $('mirrorImg').addEventListener('error', () => {
       S.active = false;
@@ -71,6 +75,7 @@ export const app = {
 
   hide() {
     clearInterval(S.timer);
+    control.off();
     S.active = false;
     showOff();
   },
@@ -86,6 +91,10 @@ export const app = {
       {
         label: 'View',
         items: [{ type: 'btn', label: 'Full screen', icon: 'zoomin', disabled: !S.active, run: () => $('mirrorImg').requestFullscreen?.() }],
+      },
+      {
+        label: 'Control',
+        items: [{ type: 'btn', label: 'Control', icon: 'screen', disabled: !S.active, selected: control.isOn(), title: 'Tap, swipe and type on the phone from this computer', run: () => control.toggle() }],
       },
       { label: 'Data', items: [{ type: 'btn', label: 'Reconnect', icon: 'refresh', run: reconnect }] },
     ];

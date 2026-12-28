@@ -91,6 +91,7 @@ class GalleryService : Service() {
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
             mirror = MirrorHub,
+            mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },

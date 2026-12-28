@@ -34,6 +34,7 @@ object MirrorHub : MirrorProvider {
             lock.notifyAll()
         }
         active = false
+        MirrorControl.onMirrorStopped() // computer control ends with the mirror
     }
 
     fun publish(jpeg: ByteArray) {
