@@ -129,7 +129,7 @@ const server = http.createServer(async (req, res) => {
     return send(401, 'Open the link shown in the ATD Link app.', { 'Content-Type': 'text/html' });
   }
 
-  if (url.pathname.startsWith('/api/') && (await handlePhase1(req, url, send, json))) return;
+  if (url.pathname.startsWith('/api/') && (await handlePhase1(req, url, send, json, res))) return;
 
   if (url.pathname === '/api/duplicates') return json(200, findDuplicates());
   if (url.pathname === '/api/albums') {
