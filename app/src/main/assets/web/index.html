@@ -349,6 +349,16 @@
     </form>
   </div>
 
+  <!-- Idle lock: the phone refuses this browser's requests until it approves an unlock -->
+  <div class="overlay idle-overlay" id="idleLock" hidden>
+    <div class="overlay-card lock-card" role="alertdialog" aria-labelledby="idleLockTitle" aria-describedby="idleLockMsg">
+      <svg class="idle-icon" width="36" height="36" aria-hidden="true"><use href="#i-lock"/></svg>
+      <h2 id="idleLockTitle">Locked</h2>
+      <p id="idleLockMsg">Locked after being idle. Unlock it from your phone.</p>
+      <button type="button" class="btn" id="idleLockBtn">Unlock</button>
+    </div>
+  </div>
+
   <!-- Session lost -->
   <div class="overlay" id="expired" hidden>
     <div class="overlay-card">

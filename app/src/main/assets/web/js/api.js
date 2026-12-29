@@ -11,6 +11,8 @@ const unauthorizedHandlers = new Set();
 export const onUnauthorized = (fn) => unauthorizedHandlers.add(fn);
 const lockedHandlers = new Set();
 export const onLocked = (fn) => lockedHandlers.add(fn);
+const idleLockedHandlers = new Set();
+export const onIdleLocked = (fn) => idleLockedHandlers.add(fn);
 const networkHandlers = new Set();
 export const onNetworkError = (fn) => networkHandlers.add(fn);
 
@@ -27,6 +29,15 @@ async function request(path, options = {}) {
     throw new ApiError(401);
   }
   if (res.status === 423) {
+    // 423 idle_locked: the phone locked this idle browser. Any other 423 is the web passcode.
+    let body = null;
+    try { body = await res.clone().json(); } catch { /* not JSON */ }
+    if (body?.error === 'idle_locked') {
+      idleLockedHandlers.forEach((fn) => fn());
+      const err = new ApiError(423);
+      err.body = body;
+      throw err;
+    }
     lockedHandlers.forEach((fn) => fn());
     throw new ApiError(423);
   }

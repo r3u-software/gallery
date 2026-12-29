@@ -349,6 +349,8 @@ fun SettingsScreen(
     onFix: (FeatureRow) -> Unit,
     onStopRinging: () -> Unit,
     onBack: () -> Unit,
+    lockMinutes: Int = 5,
+    onLockMinutes: (Int) -> Unit = {},
     blockCapture: Boolean = true,
     onBlockCapture: (Boolean) -> Unit = {},
     idleMinutes: Int = 30,
@@ -377,6 +379,21 @@ fun SettingsScreen(
                         com.example.gallery.android.IdlePrefs.CHOICES.forEach { m ->
                             TextButton(onClick = { onIdleMinutes(m) }) {
                                 Text(if (m == idleMinutes) "• $m min" else "$m min", fontWeight = if (m == idleMinutes) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                }
+                if (row.enabled && row.feature == com.example.gallery.server.Feature.IDLE_LOCK) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Lock after", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row {
+                        com.example.gallery.android.IdleLockPrefs.CHOICES.forEach { m ->
+                            TextButton(onClick = { onLockMinutes(m) }) {
+                                Text(
+                                    "$m min",
+                                    fontWeight = if (m == lockMinutes) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (m == lockMinutes) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }

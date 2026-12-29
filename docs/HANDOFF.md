@@ -85,3 +85,12 @@ installed on the owner's PC for development.** `.devcontainer/` gives JDK 17 + A
 The owner has been clear and fast to lose patience with repeats: act, verify, then report in plain language; don't ask what the code or this file already answers; never put secrets in chat unless they are the thing being delivered; confirm before anything outward-facing or irreversible (deploying publicly, granting permissions, releasing something that changes what is already installed).
 
 - The web passcode was removed in v1.10: the phone's own lock (fingerprint, face or screen lock) is asked on every return to the app after 10 seconds away and before Swipe review. The server still supports a passcode gate when `Services.passcode` is set, but the app no longer sets one.
+
+## Idle browser lock (unlocked from the phone)
+
+- Feature "Lock idle browsers" (`Feature.IDLE_LOCK`, ON by default, 1/5/15/30 min, default 5). Code: `server/IdleLock.kt` (pure Kotlin, injectable clock), `android/UnlockHub.kt` (notification + prompt bridge), `web/js/idlelock.js`.
+- Each browser has its own id, carried inside the session cookie (`gallery_session=<token>.<id>`; the token part is still what authenticates). The page sends an activity heartbeat (mouse/key/touch; watching the Screen view counts) and a "went idle" report; the server also locks a session itself when heartbeats stop for the timeout. Ordinary requests do NOT count as activity (background polling would never let it lock).
+- Locked session: every `/api/*` call except `/api/session` and `/api/lock/*` gets `423 {"error":"idle_locked"}`; `/api/session` reveals nothing about the phone; a running mirror stream is ended. A request with a missing/unknown id gets a new LOCKED session, so clearing the cookie does not escape.
+- Unlock: `POST /api/lock/unlock` -> phone notification "Unlock request from your browser" + BiometricPrompt (same `askPhoneLock` as the app lock) -> `UnlockHub.approve(id)`. Approval unlocks only the session that asked; requests expire after 2 minutes; deny/cancel leaves it locked.
+- Known limit: the link (`/?t=`) and a paired key mint an UNLOCKED session when the browser has no known id; they are credentials in their own right. The lock protects the already-signed-in browser someone walks up to.
+- Dev: `IDLE_MS=6000 node tools/mock-server.mjs`; answer requests with `POST /api/mock/phone/approve|deny`.

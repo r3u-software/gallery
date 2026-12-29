@@ -38,7 +38,7 @@ function isTyping(t) {
 function blocked() {
   // Another layer owns the keyboard: viewer, review, lock/expired screens, open dialogs.
   if (!$('viewer').hidden || !$('review').hidden) return true;
-  if (!$('lock').hidden || !$('expired').hidden) return true;
+  if (!$('lock').hidden || !$('expired').hidden || !$('idleLock').hidden) return true;
   return !!document.querySelector('dialog[open]:not(#keysHelp)');
 }
 

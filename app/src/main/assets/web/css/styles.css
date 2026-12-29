@@ -449,6 +449,9 @@ body {
 .lock-card { width: min(92vw, 380px); display: grid; gap: 12px; }
 .lock-card h2, .lock-card p { margin: 0; }
 .lock-error { color: var(--danger) !important; font-size: 14px; }
+.idle-overlay { z-index: 300; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.idle-overlay .overlay-card { text-align: center; justify-items: center; }
+.idle-icon { stroke: currentColor; fill: none; stroke-width: 1.8; color: var(--muted); }
 
 @media (max-width: 760px) {
   .messages { grid-template-columns: 1fr; height: auto; }

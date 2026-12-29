@@ -21,6 +21,7 @@ object Notifications {
     const val ID_OPEN = 3
     const val ID_MIRROR = 4
     const val ID_BROWSER = 5
+    const val ID_UNLOCK = 6
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -103,6 +104,34 @@ object Notifications {
         } catch (_: SecurityException) {
             // Notification permission denied: nothing more we can do.
         }
+    }
+
+    /** A locked browser wants to be unlocked. Tapping opens the app, which shows the phone-lock prompt. */
+    fun postUnlockRequest(ctx: Context) {
+        val tap = PendingIntent.getActivity(
+            ctx, 5, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(ctx, CHANNEL_OPEN)
+            .setSmallIcon(R.drawable.ic_stat_gallery)
+            .setContentTitle("Unlock request from your browser")
+            .setContentText("Tap to confirm it\u2019s you")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .setTimeoutAfter(120_000)
+            .setContentIntent(tap)
+            .build()
+        try {
+            ctx.getSystemService(NotificationManager::class.java).notify(ID_UNLOCK, n)
+        } catch (_: SecurityException) {
+            // Notification permission denied: opening the app still shows the prompt.
+        }
+    }
+
+    fun cancelUnlockRequest(ctx: Context) {
+        ctx.getSystemService(NotificationManager::class.java).cancel(ID_UNLOCK)
     }
 
     fun cancelTrash(ctx: Context) {

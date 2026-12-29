@@ -22,16 +22,20 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import com.example.gallery.android.BackupPrefs
 import com.example.gallery.android.BackupScheduler
 import com.example.gallery.android.CapturePrefs
+import com.example.gallery.android.IdleLockPrefs
+import com.example.gallery.android.UnlockHub
 import com.example.gallery.android.FeaturePrefs
 import com.example.gallery.android.IdlePrefs
 import com.example.gallery.android.GalleryService
@@ -68,6 +72,7 @@ class MainActivity : FragmentActivity() {
     private var showPairing by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
     private var idleMinutes by mutableStateOf(IdlePrefs.DEFAULT_MINUTES)
+    private var lockMinutes by mutableIntStateOf(5)
 
     /** Bumped on resume and after permission results so permission-dependent labels recompute. */
     private var refreshTick by mutableIntStateOf(0)
@@ -97,6 +102,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         features = FeaturePrefs(this)
+        lockMinutes = IdleLockPrefs(this).minutes
         applyE2eHooks()
         blockCapture()
         enableEdgeToEdge()
@@ -158,12 +164,15 @@ class MainActivity : FragmentActivity() {
         if (TrashCoordinator.pending != null) {
             startActivity(Intent(this, TrashConfirmActivity::class.java))
         }
+        maybePromptUnlock() // opened from the "Unlock request from your browser" notification
     }
 
     // ------------------------------------------------------------ UI
 
     @Composable
     private fun Root() {
+        // A browser asked to be unlocked: show the phone-lock prompt as soon as the app is in front.
+        LaunchedEffect(UnlockHub.pending, screen) { maybePromptUnlock() }
         when (screen) {
             Screen.Checking -> StartingScreen()
             Screen.NeedPermission -> PermissionScreen(
@@ -248,6 +257,11 @@ class MainActivity : FragmentActivity() {
             ),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
             row(Feature.AUTO_DISCONNECT, "Auto-disconnect", "End a browser session after it has been idle, so it must log in again", null, null),
+            row(
+                Feature.IDLE_LOCK, "Lock idle browsers",
+                "A browser that sits idle shows a Locked screen. Unlocking it needs your fingerprint, face or screen lock on this phone",
+                null, null,
+            ),
         )
         SettingsScreen(
             rows = rows,
@@ -282,6 +296,11 @@ class MainActivity : FragmentActivity() {
             onIdleMinutes = { m ->
                 IdlePrefs(this).minutes = m
                 idleMinutes = m
+            },
+            lockMinutes = lockMinutes,
+            onLockMinutes = { m ->
+                IdleLockPrefs(this).minutes = m
+                lockMinutes = m
             },
             blockCapture = captureBlocked,
             onBlockCapture = { on ->
@@ -371,6 +390,29 @@ class MainActivity : FragmentActivity() {
                 vm.promptShowing = false
                 vm.authError = message
                 screen = Screen.Unlock
+            },
+        )
+    }
+
+    /**
+     * A locked browser is waiting. Uses the same fingerprint / face / screen-lock prompt as the app's own lock.
+     * Success unlocks that one browser; failure or cancel leaves it locked.
+     */
+    private fun maybePromptUnlock() {
+        val id = UnlockHub.currentPending() ?: return
+        if (vm.promptShowing || screen != Screen.Server) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        vm.promptShowing = true
+        askPhoneLock(
+            title = "Unlock your browser",
+            subtitle = "Confirm it\u2019s you to unlock ATD Link in your computer\u2019s browser",
+            onSuccess = {
+                vm.promptShowing = false
+                UnlockHub.approve(id)
+            },
+            onError = {
+                vm.promptShowing = false
+                UnlockHub.deny(id)
             },
         )
     }
