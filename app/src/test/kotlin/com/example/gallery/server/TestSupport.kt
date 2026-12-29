@@ -49,6 +49,7 @@ class TestServer(
     allowed: (String?) -> Boolean = { true },
     assets: AssetProvider = MapAssets(mapOf("index.html" to "<h1>hi</h1>", "js/app.js" to "console.log(1)")),
     services: Services = Services(),
+    clock: () -> Long = System::currentTimeMillis,
 ) {
     val catalog = PhotoCatalog { photos }
     val server = GalleryServer(
@@ -62,6 +63,7 @@ class TestServer(
         clientAllowed = allowed,
         today = { Date(1_767_225_600_000L) }, // 2026-01-01 UTC
         services = services,
+        clock = clock,
     )
 
     init {

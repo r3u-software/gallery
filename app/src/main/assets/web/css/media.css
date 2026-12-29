@@ -1,0 +1,75 @@
+/* Media app: music list, video grid, the player bar that outlives the tab, and the video overlay. */
+
+/* music list */
+.mlist { display: grid; gap: 2px; }
+.mrow { font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: var(--radius-sm); padding: 8px 12px; display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 0.7fr) 56px; align-items: center; gap: 12px; width: 100%; cursor: pointer; }
+.mrow:hover { background: var(--accent-soft); }
+.mrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mrow.on { background: var(--surface); box-shadow: 0 1px 3px rgba(15, 27, 42, 0.14); }
+.mrow.on .mt { color: var(--accent); font-weight: 600; }
+.mrow .mi { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.mrow .mi .ic { width: 16px; height: 16px; }
+.mrow .mt, .mrow .ma { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mrow .ma { color: var(--muted); font-size: 13.5px; }
+.mrow .md { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.mrow .mt small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .mrow { grid-template-columns: 32px minmax(0, 1fr) 48px; } .mrow .ma { display: none; } }
+
+/* video grid */
+.vgrid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.vcard { font: inherit; color: var(--text); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0; overflow: hidden; cursor: pointer; transition: transform 0.15s var(--ease), box-shadow 0.15s; }
+.vcard:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.vcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vthumb { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }
+.vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vthumb .vplay { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; opacity: 0; transition: opacity 0.15s; background: rgba(0, 0, 0, 0.25); }
+.vcard:hover .vplay, .vcard:focus-visible .vplay { opacity: 1; }
+.vplay .ic { width: 38px; height: 38px; }
+.vdur { position: absolute; right: 6px; bottom: 6px; background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.vname { padding: 8px 10px 10px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* player bar */
+.mplayer { position: fixed; left: var(--rail-w); right: 0; bottom: 34px; z-index: 24; display: grid; grid-template-columns: minmax(120px, 1fr) auto minmax(180px, 2fr) auto auto; align-items: center; gap: 14px; padding: 8px 16px; background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line); box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08); }
+.mplayer[hidden] { display: none; }
+body.has-player main.content { padding-bottom: 76px; }
+.mp-now { display: flex; flex-direction: column; min-width: 0; }
+.mp-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-artist { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-ctl { display: flex; align-items: center; gap: 4px; }
+.mp-btn { font: inherit; color: var(--text); background: none; border: 0; border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
+.mp-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.mp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mp-play { background: var(--accent); color: var(--accent-ink); width: 42px; height: 42px; }
+.mp-play:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); }
+.mp-seek, .mp-vol { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mp-seek input { flex: 1; min-width: 0; }
+.mp-vol input { width: 90px; }
+.mp-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
+.mplayer input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+@media (max-width: 860px) {
+  .mplayer { left: 0; bottom: calc(62px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "now ctl close" "seek seek seek"; gap: 4px 8px; padding: 6px 10px; }
+  .mp-now { grid-area: now; }
+  .mp-ctl { grid-area: ctl; }
+  #mpClose { grid-area: close; }
+  .mp-seek { grid-area: seek; }
+  .mp-vol { display: none; }
+  body.has-player main.content { padding-bottom: 110px; }
+}
+
+/* video overlay (same look as the photo viewer) */
+.mviewer { position: fixed; inset: 0; z-index: 50; background: rgba(8, 8, 10, 0.95); color: #f2f2f4; display: flex; flex-direction: column; animation: fade-in 0.2s ease-out; overscroll-behavior: contain; }
+.mviewer[hidden] { display: none; }
+.mviewer .viewer-top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; pointer-events: none; }
+.mviewer .viewer-top > * { pointer-events: auto; }
+.mviewer .nav { z-index: 4; }
+.mv-stage { position: absolute; inset: 56px 64px 16px; display: grid; place-items: center; }
+.mv-stage video { max-width: 100%; max-height: 100%; width: 100%; height: 100%; background: #000; border-radius: 10px; object-fit: contain; }
+.mv-error { position: absolute; margin: 0; max-width: 46ch; text-align: center; background: rgba(0, 0, 0, 0.78); padding: 14px 18px; border-radius: 12px; }
+@media (max-width: 860px) { .mv-stage { inset: 56px 0 0; } .mv-stage video { border-radius: 0; } .mviewer .nav { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vcard, .vthumb .vplay { transition: none; }
+  .vcard:hover { transform: none; }
+  .mviewer { animation: none; }
+}

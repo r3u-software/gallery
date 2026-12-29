@@ -15,6 +15,8 @@ enum class Feature(val key: String) {
     MIRROR("mirror"),
     BROWSE("browse"),
     CONTROL("control"),
+    MEDIA("media"),
+    AUTO_DISCONNECT("autoDisconnect"),
 }
 
 fun interface FeatureFlags {
@@ -134,6 +136,7 @@ class Services(
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
     val browse: FileBrowser? = null,
+    val media: MediaProvider? = null,
     val mirror: MirrorProvider? = null,
     val mirrorInput: MirrorInput? = null,
     val passcode: PasscodeVerifier? = null,
@@ -141,6 +144,9 @@ class Services(
     val features: FeatureFlags = FeatureFlags { true },
     val deviceName: () -> String = { "Phone" },
     val wallpaper: WallpaperProvider? = null,
+    val alerts: BrowserAlerts? = null,
+    /** Idle time after which a browser session ends, when Feature.AUTO_DISCONNECT is on. */
+    val idleTimeoutMs: () -> Long = { SessionActivity.DEFAULT_IDLE_MS },
 )
 
 /**

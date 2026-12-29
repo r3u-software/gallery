@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- Backup to Google Drive: videos, and the GPS data inside photos. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Media app: play music and videos from the phone in the browser. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -83,6 +85,11 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Handles the Unpair / "It was me" buttons on the new-browser alert. Not reachable from other apps. -->
+        <receiver
+            android:name=".android.BrowserAlertReceiver"
+            android:exported="false" />
 
         <service
             android:name=".android.GalleryService"

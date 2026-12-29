@@ -86,6 +86,7 @@ class GalleryService : Service() {
             messages = SmsProviderImpl(this),
             files = SharedFilesProvider(this),
             browse = PhoneFiles.browser(),
+            media = MediaStoreMediaProvider(this),
             clipboard = ClipboardHubProvider(this),
             find = ring,
             contacts = ContactsProviderImpl(this),
@@ -95,6 +96,8 @@ class GalleryService : Service() {
             mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
+            alerts = BrowserAlertNotifier(applicationContext),
+            idleTimeoutMs = { IdlePrefs(applicationContext).minutes * 60_000L },
             deviceName = { deviceName(this) },
             wallpaper = WallpaperProviderImpl(this),
         )
