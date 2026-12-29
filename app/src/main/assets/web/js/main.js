@@ -5,6 +5,7 @@ import { shell } from './shell.js';
 import { plural } from './ui.js';
 import './keys.js';
 import { app as photos } from './apps/photos.js';
+import { app as ai } from './apps/ai.js';
 import { app as notifications } from './apps/notifications.js';
 import { app as messages } from './apps/messages.js';
 import { app as contacts } from './apps/contacts.js';
@@ -16,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 
 const state = { expired: false, booted: false, session: null, helpShownAt: 0, statusTimer: 0 };
 
-for (const a of [photos, notifications, messages, contacts, files, mirror, phone]) shell.register(a);
+for (const a of [photos, ai, notifications, messages, contacts, files, mirror, phone]) shell.register(a);
 
 // ---------------------------------------------------------------- overlays
 

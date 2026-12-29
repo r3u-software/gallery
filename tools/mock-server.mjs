@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { handlePhase1 } from './mock-phase1.mjs';
+import { handlePhase1, setPhotoSource } from './mock-phase1.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web');
 const PORT = Number(process.env.PORT || 8099);
@@ -38,6 +38,8 @@ let photos = Array.from({ length: COUNT }, (_, i) => {
     isShot: shot,
   };
 });
+
+setPhotoSource(() => photos);
 
 // Seed a few "likely duplicates": same size, date and dimensions as an existing photo, with a copy-style name.
 {

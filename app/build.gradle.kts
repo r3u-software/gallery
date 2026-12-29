@@ -96,5 +96,10 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
 
+    // Ask AI photo search: ML Kit's BUNDLED models (shipped inside the APK, nothing is downloaded at run time).
+    implementation("com.google.mlkit:image-labeling:17.0.9")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.android.gms:play-services-tasks:18.2.0")
+
     testImplementation("junit:junit:4.13.2")
 }

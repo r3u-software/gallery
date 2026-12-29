@@ -21,6 +21,9 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
+import com.example.gallery.android.AiScheduler
 import com.example.gallery.android.BackupPrefs
 import com.example.gallery.android.BackupScheduler
 import com.example.gallery.android.CapturePrefs
@@ -65,6 +69,7 @@ class MainActivity : FragmentActivity() {
     private var showSettings by mutableStateOf(false)
     private var showReview by mutableStateOf(false)
     private var showPairing by mutableStateOf(false)
+    private var showAiExplain by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
 
     /** Bumped on resume and after permission results so permission-dependent labels recompute. */
@@ -179,7 +184,10 @@ class MainActivity : FragmentActivity() {
             Screen.Server -> when {
                 showPairing -> PairingFlow(onClose = { showPairing = false })
                 showReview -> SwipeReviewFlow(onClose = { showReview = false })
-                showSettings -> SettingsContent()
+                showSettings -> {
+                    SettingsContent()
+                    if (showAiExplain) AiExplainDialog()
+                }
                 else -> ServerContent()
             }
         }
@@ -243,6 +251,11 @@ class MainActivity : FragmentActivity() {
                 if (MirrorControl.isConnected()) null else "Needs ATD Link switched on under Accessibility in Android settings",
                 "Open settings",
             ),
+            row(
+                Feature.AI, "Ask AI photo search",
+                "Search your photos by what is in them and the text on them. The analysis runs on this phone and nothing leaves it. Uses battery while it works, so it waits for the charger",
+                null, null,
+            ),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
         )
         SettingsScreen(
@@ -259,6 +272,12 @@ class MainActivity : FragmentActivity() {
                         onFeatureEnabled(r.feature)
                         refreshTick++
                     }
+                } else if (on && r.feature == Feature.AI) {
+                    showAiExplain = true
+                } else if (!on && r.feature == Feature.AI) {
+                    features.set(Feature.AI, false)
+                    AiScheduler.stop(this)
+                    refreshTick++
                 } else if (on && r.feature == Feature.CONTROL) {
                     confirmIdentity("Allow computer control", "Confirm it’s you before your computer can tap and type on this phone") {
                         features.set(Feature.CONTROL, true)
@@ -271,6 +290,7 @@ class MainActivity : FragmentActivity() {
                     refreshTick++
                 }
             },
+            extra = { r -> if (r.feature == Feature.AI) AiSettingsPanel() },
             onFix = { r -> onFeatureEnabled(r.feature, force = true) },
             onStopRinging = {},
             onBack = { showSettings = false },
@@ -280,6 +300,37 @@ class MainActivity : FragmentActivity() {
                 captureBlocked = on
                 applyCaptureBlock()
             },
+        )
+    }
+
+    @Composable
+    private fun AiExplainDialog() {
+        AlertDialog(
+            onDismissRequest = { showAiExplain = false },
+            title = { Text("Turn on Ask AI photo search?") },
+            text = {
+                Text(
+                    "Your computer will be able to search your photos by what is in them (like food or receipts) and by words " +
+                        "written in them. To do that, this phone looks at every photo once and keeps a small list of labels and " +
+                        "the text it finds, privately inside this app.\n\n" +
+                        "• It all happens on this phone. No photo, label or text is sent anywhere.\n" +
+                        "• It uses battery, so by default it only works while charging.\n" +
+                        "• Albums like GCash and CamScanner are skipped unless you tick them.\n" +
+                        "• Anyone who is paired and can open the dashboard can search, and the text found in photos can include private details.\n" +
+                        "• It is search, not a chat: it matches your words to labels and text.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAiExplain = false
+                    confirmIdentity("Allow Ask AI photo search", "Confirm it’s you: your computer will be able to search the contents of your photos") {
+                        features.set(Feature.AI, true)
+                        AiScheduler.kick(this, replace = true)
+                        refreshTick++
+                    }
+                }) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { showAiExplain = false }) { Text("Cancel") } },
         )
     }
 

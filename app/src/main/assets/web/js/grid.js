@@ -18,6 +18,7 @@ export class Grid {
     this.h = handlers;
     this.scroller = scroller;
     this.scale = 1;
+    this.flat = false; // true: no date headers (used for search results, which are ranked, not dated)
     this.items = [];
     this.indexById = new Map();
     this.layout = { blocks: [], tiles: [], height: 0 };
@@ -84,7 +85,7 @@ export class Grid {
     this.width = this.root.clientWidth;
     const base = this.width < 560 ? 130 : this.width < 1100 ? 190 : 230;
     const targetH = Math.round(base * this.scale);
-    this.layout = buildLayout(this.items, this.width, { gap: 4, targetH });
+    this.layout = buildLayout(this.items, this.width, { gap: 4, targetH, flat: this.flat });
     this.root.style.height = `${this.layout.height}px`;
     // Existing nodes are kept and repositioned by render(); stale ones are dropped there.
     this.render();

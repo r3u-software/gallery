@@ -8,6 +8,7 @@ const UNLOCK = 'gallery_unlock';
 const PASSCODE = process.env.PASSCODE || '';
 const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true, control: process.env.CONTROL === '0' ? false : true };
 FEATURES.browse = true; // phone file manager (mock-browse.mjs)
+FEATURES.ai = true; // Ask AI photo search (off by default on a real phone; OFF=ai tests the disabled state)
 for (const f of (process.env.OFF || '').split(',').filter(Boolean)) FEATURES[f] = false;
 const fails = { n: 0, until: 0 };
 
@@ -68,6 +69,7 @@ const featureOf = (p) =>
             : p === '/api/mirror/input' ? 'control'
             : p.startsWith('/api/mirror') ? 'mirror'
             : p.startsWith('/api/browse') ? 'browse'
+            : p.startsWith('/api/ai/') ? 'ai'
             : p.startsWith('/api/photos') || p === '/api/albums' || p === '/api/download' || p.startsWith('/api/trash') ? 'photos'
               : null;
 
@@ -123,6 +125,14 @@ export async function handlePhase1(req, url, send, json, res) {
 
   const p = url.pathname;
   if (await handleBrowse(req, url, send, json)) return true;
+  if (p === '/api/ai/status') { json(200, aiStatus()); return true; }
+  if (p === '/api/ai/search') {
+    const q = (url.searchParams.get('q') || '').trim();
+    if (!q) { json(400, { error: 'empty query' }); return true; }
+    await new Promise((r) => setTimeout(r, 120));
+    json(200, aiSearch(q));
+    return true;
+  }
   if (p === '/api/mirror/status') { json(200, { active: process.env.MIRROR === '1', control: process.env.MIRROR === '1' && FEATURES.control && process.env.SERVICE !== '0', quality: mirrorQuality }); return true; }
   if (p === '/api/mirror/input' && req.method === 'POST') {
     const raw = await readBody(req);
@@ -221,4 +231,71 @@ export async function handlePhase1(req, url, send, json, res) {
   if (p === '/api/find/ring') { await readBody(req); ringing = true; json(200, { ringing }); return true; }
   if (p === '/api/find/stop') { await readBody(req); ringing = false; json(200, { ringing }); return true; }
   return false;
+}
+
+// ---------------------------------------------------------------- Ask AI (mock)
+// A rough JavaScript twin of PhotoSearch.kt, only so the page can be tried without a phone. Labels and "recognised
+// text" are made up from the photo number. The real matching, ranking and date parsing are tested in PhotoSearchTest.kt.
+
+let photoSource = () => [];
+export function setPhotoSource(fn) { photoSource = fn; }
+
+const AI_LABELS = [['Receipt', 'Paper'], ['Dish', 'Food', 'Tableware'], ['Sky', 'Cloud'], ['Beach', 'Sea'], ['Dog', 'Pet'], ['Flower', 'Plant'], ['Selfie', 'Smile'], ['Car'], ['Mountain'], ['Building']];
+const AI_TEXT = ['Total 250.00 thank you', 'Order confirmed. Your parcel arrives Friday', '', '', 'Invoice 4411 due March', '', 'Meeting moved to 3pm', '', '', 'Wi-Fi password is on the fridge'];
+const AI_SKIPPED = ['GCash', 'CamScanner'];
+const aiStarted = Date.now();
+const aiEntry = (p) => ({ labels: AI_LABELS[p.id % AI_LABELS.length], text: p.isShot ? AI_TEXT[(p.id >> 1) % AI_TEXT.length] || 'Settings saved successfully' : AI_TEXT[p.id % AI_TEXT.length] });
+
+function aiStatus() {
+  const total = photoSource().length;
+  const done = process.env.AI_DONE === '1' ? total : Math.min(total, Math.floor(total * 0.3 + ((Date.now() - aiStarted) / 1000) * total * 0.01));
+  return { indexed: done, total, running: done < total && process.env.AI_WAIT !== '1', waiting: done < total && process.env.AI_WAIT === '1' ? 'charger' : null, skippedAlbums: AI_SKIPPED };
+}
+
+const stem = (w) => (w.length > 4 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const GROUPS = [['receipt', 'bill', 'invoice', 'voucher'], ['food', 'meal', 'dish', 'cuisine', 'snack', 'dessert', 'dinner', 'lunch', 'breakfast'], ['beach', 'sea', 'ocean', 'shore', 'sand'], ['dog', 'puppy', 'pet'], ['selfie', 'portrait', 'face', 'smile']];
+const STOP = new Set('a an the my me of with in on at from and or to for that are is was were i find show search get all any some photo photos picture pictures pic pics image images taken have has had containing about there it this last where which what please during since ago'.split(' '));
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+function aiSearch(query) {
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const terms = [];
+  let month = null; let year = null; let day = null;
+  for (const w of words) {
+    if (w === 'today') day = 0;
+    else if (w === 'yesterday') day = -1;
+    else if (MONTHS.includes(w)) month = MONTHS.indexOf(w);
+    else if (/^(19|20)\d\d$/.test(w)) year = Number(w);
+    else if (!STOP.has(w) && !terms.some((t) => t.stem === stem(w))) {
+      const st = stem(w);
+      const kind = /^screen(shot|cap|grab)$/.test(st) ? 'shot' : ['text', 'word', 'writing', 'written', 'caption'].includes(st) ? 'text' : 'word';
+      terms.push({ word: w, stem: st, kind, variants: new Set([st, ...(GROUPS.find((g) => g.includes(st)) || [])]) });
+    }
+  }
+  const dateLabel = day === 0 ? 'today' : day === -1 ? 'yesterday' : (month !== null || year !== null) ? [month !== null ? MONTHS[month][0].toUpperCase() + MONTHS[month].slice(1) : '', year ?? ''].filter(Boolean).join(' ') : null;
+  const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  const inDate = (ms) => {
+    if (day !== null) { const from = startToday.getTime() + day * 86400000; return ms >= from && ms < from + 86400000; }
+    const d = new Date(ms);
+    return (month === null || d.getMonth() === month) && (year === null || d.getFullYear() === year);
+  };
+  if (!terms.length && !dateLabel) return { items: [], nextCursor: null, total: 0, terms: [], date: null };
+  const hits = [];
+  for (const p of photoSource()) {
+    if (AI_SKIPPED.includes(p.bucket) || (dateLabel && !inDate(p.dateTaken))) continue;
+    const e = aiEntry(p);
+    const lw = new Set(e.labels.flatMap((l) => l.toLowerCase().split(/\W+/)).map(stem));
+    const tw = new Set(e.text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem));
+    const nw = new Set(`${p.name.replace(/\.\w+$/, '')} ${p.bucket}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem));
+    let matched = 0; let score = 0;
+    for (const t of terms) {
+      const has = (set) => [...t.variants].some((v) => set.has(v));
+      const pts = t.kind === 'shot' ? (p.isShot ? 3 : 0) : t.kind === 'text' ? (e.text.replace(/[^\p{L}\p{N}]/gu, '').length >= 8 ? 2 : 0) : has(lw) ? 3 : has(tw) ? 2 : has(nw) ? 1 : 0;
+      if (pts) { matched++; score += pts; }
+    }
+    if (!terms.length || matched) hits.push({ p, matched, score });
+  }
+  hits.sort((a, b) => b.matched - a.matched || b.score - a.score || b.p.dateTaken - a.p.dateTaken || b.p.id - a.p.id);
+  const items = hits.slice(0, 300).map(({ p: { isShot, ...rest } }) => rest);
+  return { items, nextCursor: null, total: hits.length, terms: terms.map((t) => t.word), date: dateLabel };
 }

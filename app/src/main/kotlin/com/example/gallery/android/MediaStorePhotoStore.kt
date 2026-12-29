@@ -84,6 +84,7 @@ class MediaStorePhotoStore(context: Context) : PhotoStore {
                         isScreenshot = name.startsWith("Screenshot", ignoreCase = true) ||
                             path.contains("Screenshot", ignoreCase = true) ||
                             bucket.contains("Screenshot", ignoreCase = true),
+                        modified = modified,
                     ),
                 )
             }

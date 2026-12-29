@@ -15,6 +15,8 @@ data class Photo(
     val bucket: String,
     val mime: String,
     val isScreenshot: Boolean = false,
+    /** Epoch millis of the last change to the file (MediaStore DATE_MODIFIED). 0 when unknown. */
+    val modified: Long = 0,
 )
 
 enum class SortOrder {

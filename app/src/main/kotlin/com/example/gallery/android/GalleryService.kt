@@ -91,6 +91,7 @@ class GalleryService : Service() {
             contacts = ContactsProviderImpl(this),
             open = OpenOnPhone(this),
             backup = BackupSettingsProvider(this),
+            search = AiSearchProvider(this) { catalog?.all() ?: emptyList() },
             mirror = MirrorHub,
             mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
@@ -105,6 +106,7 @@ class GalleryService : Service() {
         observer = object : ContentObserver(main) {
             override fun onChange(selfChange: Boolean) {
                 cat.invalidate()
+                AiScheduler.kick(this@GalleryService) // a new photo: analyse it when the phone is charging (does nothing unless Ask AI is on)
                 BackupScheduler.kick(this@GalleryService) // a new photo: back it up soon (does nothing unless Backup is on)
             }
         }.also { contentResolver.registerContentObserver(store.collection, true, it) }
@@ -113,6 +115,7 @@ class GalleryService : Service() {
         }.also {
             contentResolver.registerContentObserver(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), true, it)
         }
+        AiScheduler.kick(this) // picks up unanalysed photos (does nothing unless Ask AI is on)
         BackupScheduler.sync(this) // the fallback job, for when this service is not running
         BackupLoop.start(this) // backup runs in here, starting as soon as the app is open
 

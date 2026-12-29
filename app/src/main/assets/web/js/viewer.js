@@ -13,6 +13,7 @@ export class Viewer {
    */
   constructor(hooks) {
     this.hooks = hooks;
+    this.defaultHooks = hooks;
     this.root = document.getElementById('viewer');
     this.stage = document.getElementById('vStage');
     this.img = document.getElementById('vImg');
@@ -72,7 +73,14 @@ export class Viewer {
 
   // ------------------------------------------------------------ open / close / navigate
 
-  open(idx) {
+  /** The page has one viewer element, so every app that shows photos shares one Viewer and passes its own hooks to open(). */
+  static shared() {
+    Viewer.instance ||= new Viewer({ getItems: () => [], onClose() {} });
+    return Viewer.instance;
+  }
+
+  open(idx, hooks) {
+    this.hooks = hooks || this.defaultHooks;
     if (!this.items.length) return;
     const item = this.items[clamp(idx, 0, this.items.length - 1)];
     const from = this.motionOk() ? this.tileRect(item) : null;

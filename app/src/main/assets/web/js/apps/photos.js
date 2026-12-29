@@ -33,6 +33,10 @@ const S = {
 
 let grid;
 let viewer;
+const viewerHooks = {
+  getItems: () => S.items,
+  onClose: (idx) => { if (S.items[idx]) grid.focusIndex(idx); },
+};
 let review;
 let duplicates;
 
@@ -181,7 +185,7 @@ function handleActivate({ idx, shift, meta, onCheck }) {
     return;
   }
   S.anchor = idx;
-  viewer.open(idx);
+  viewer.open(idx, viewerHooks);
 }
 
 // ---------------------------------------------------------------- download and trash
@@ -282,10 +286,7 @@ export const app = {
     }, $('contentArea'));
     new Timeline(grid, $('contentArea'), $('grid'));
 
-    viewer = new Viewer({
-      getItems: () => S.items,
-      onClose: (idx) => { if (S.items[idx]) grid.focusIndex(idx); },
-    });
+    viewer = Viewer.shared();
     app.viewer = viewer;
 
     review = new Review({

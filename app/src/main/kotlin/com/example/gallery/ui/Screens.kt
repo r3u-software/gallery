@@ -351,6 +351,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     blockCapture: Boolean = true,
     onBlockCapture: (Boolean) -> Unit = {},
+    extra: @Composable (FeatureRow) -> Unit = {},
 ) = ScreenFrame {
     Title("What your computer can use")
     Body("Switch on only what you need. Your computer can only reach what you switch on, and only after it is paired.")
@@ -375,6 +376,7 @@ fun SettingsScreen(
                         TextButton(onClick = { onFix(row) }) { Text(row.fixLabel) }
                     }
                 }
+                if (row.enabled) extra(row)
             }
         }
     }

@@ -272,3 +272,12 @@ main.content { padding: 0; min-height: 0; min-width: 0; overflow-y: auto; overfl
 .tl-bub { position: absolute; right: 74px; padding: 6px 12px; border-radius: 10px; background: #1b1c1f; color: #fff; font-size: 13px; font-weight: 600; pointer-events: none; white-space: nowrap; }
 @media (max-width: 560px) { .tl { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tl-col { transition: none; } }
+
+/* Ask AI */
+.ai-banner { margin: 8px 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); display: grid; gap: 8px; font-size: 14px; }
+.ai-banner .progress { height: 6px; width: 100%; margin-top: 0; }
+.ai-form { display: flex; gap: 8px; margin: 6px 0 10px; max-width: 720px; }
+.ai-form .field { flex: 1; min-width: 0; }
+.ai-chips { margin-bottom: 10px; }
+.ai-note { font-size: 13.5px; margin: 4px 0 14px; min-height: 1.4em; }
+#aiGrid[hidden] { display: none; }

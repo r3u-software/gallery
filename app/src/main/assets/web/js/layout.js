@@ -25,11 +25,12 @@ export function aspect(item) {
 }
 
 /**
+ * Pass `flat: true` to lay every item out as one group without date headers.
  * @returns {{blocks: object[], tiles: object[], height: number}}
  *  blocks: headers and tiles sorted by y (tiles in a row share the same y)
  *  tiles:  tile block for each item index
  */
-export function buildLayout(items, width, { gap = 4, targetH = 220, headerH = 48, groupGap = 18 } = {}) {
+export function buildLayout(items, width, { gap = 4, targetH = 220, headerH = 48, groupGap = 18, flat = false } = {}) {
   const blocks = [];
   const tiles = new Array(items.length);
   let y = 0;
@@ -51,10 +52,13 @@ export function buildLayout(items, width, { gap = 4, targetH = 220, headerH = 48
   while (i < n) {
     const key = items[i].day;
     let j = i;
-    while (j < n && items[j].day === key) j++;
+    // flat: one run with no date headers, for lists that are not in date order (search results)
+    while (j < n && (flat || items[j].day === key)) j++;
 
-    blocks.push({ kind: 'h', y, h: headerH, label: dayLabel(items[i].dateTaken), from: i, to: j, count: j - i });
-    y += headerH;
+    if (!flat) {
+      blocks.push({ kind: 'h', y, h: headerH, label: dayLabel(items[i].dateTaken), from: i, to: j, count: j - i });
+      y += headerH;
+    }
 
     let rowStart = i;
     let sum = 0;

@@ -316,6 +316,7 @@ class GalleryServer(
         uri == "/api/mirror/input" -> Feature.CONTROL
         uri.startsWith("/api/mirror") -> Feature.MIRROR
         uri == "/api/browse" || uri.startsWith("/api/browse/") -> Feature.BROWSE
+        uri == "/api/ai" || uri.startsWith("/api/ai/") -> Feature.AI
         else -> null
     }
 
@@ -326,6 +327,23 @@ class GalleryServer(
     // ---------------------------------------------------------------- Phase 1: device features
 
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
+        if (uri == "/api/ai/status" && method == Method.GET) {
+            val ai = services.search ?: return unavailable()
+            val policy = ai.albums()
+            val skipped = catalog.albums().map { it.name }.filter { !policy.isIndexed(it) }
+            return json(Status.OK, SearchEngine.statusJson(ai.status(), skipped))
+        }
+        if (uri == "/api/ai/search" && method == Method.GET) {
+            val ai = services.search ?: return unavailable()
+            // Results are photos, so the Photos switch has to be on as well.
+            if (!services.features.isEnabled(Feature.PHOTOS)) {
+                return json(Status.FORBIDDEN, "{\"error\":\"feature_disabled\",\"feature\":\"photos\"}")
+            }
+            val q = session.parameters["q"]?.firstOrNull().orEmpty().trim()
+            if (q.isEmpty()) return json(Status.BAD_REQUEST, "{\"error\":\"empty query\"}")
+            val outcome = SearchEngine.search(q, catalog.all(), ai.entries(), ai.albums(), today().time)
+            return json(Status.OK, SearchEngine.toJson(outcome)).apply { addHeader("Cache-Control", "no-store") }
+        }
         if (uri == "/api/browse" || uri.startsWith("/api/browse/")) {
             val b = services.browse ?: return unavailable()
             val body = if (method == Method.POST) parsed(session) else null
