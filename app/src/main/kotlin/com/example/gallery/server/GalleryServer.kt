@@ -343,6 +343,7 @@ class GalleryServer(
         uri == "/api/mirror/input" -> Feature.CONTROL
         uri.startsWith("/api/mirror") -> Feature.MIRROR
         uri == "/api/browse" || uri.startsWith("/api/browse/") -> Feature.BROWSE
+        uri == "/api/media" || uri.startsWith("/api/media/") -> Feature.MEDIA
         else -> null
     }
 
@@ -353,6 +354,10 @@ class GalleryServer(
     // ---------------------------------------------------------------- Phase 1: device features
 
     private fun deviceApi(session: IHTTPSession, uri: String, method: Method): Response? {
+        if (uri == "/api/media" || uri.startsWith("/api/media/")) {
+            val m = services.media ?: return unavailable()
+            return MediaApi(m).handle(session, uri, method)
+        }
         if (uri == "/api/browse" || uri.startsWith("/api/browse/")) {
             val b = services.browse ?: return unavailable()
             val body = if (method == Method.POST) parsed(session) else null
