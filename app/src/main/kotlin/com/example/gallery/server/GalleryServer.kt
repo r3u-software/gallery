@@ -35,7 +35,11 @@ class GalleryServer(
     private val clientAllowed: (String?) -> Boolean = PrivateNetwork::isPrivate,
     private val today: () -> Date = { Date() },
     private val services: Services = Services(),
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : NanoHTTPD(port) {
+
+    private val activity = SessionActivity(clock)
+    private val seenBrowsers = SeenBrowsers()
 
     override fun serve(session: IHTTPSession): Response {
         currentBody.remove()
@@ -60,7 +64,10 @@ class GalleryServer(
         if (uri == "/" && method == Method.GET) {
             val supplied = session.parameters["t"]?.firstOrNull()
             if (supplied != null) {
-                return if (tokenMatches(supplied)) redirectWithCookie() else unauthorized()
+                if (!tokenMatches(supplied)) return unauthorized()
+                activity.touch()
+                announce("link:${session.remoteIpAddress ?: "unknown"}", null)
+                return redirectWithCookie()
             }
         }
 
@@ -74,6 +81,13 @@ class GalleryServer(
             drainBody(session)
             return unauthorized()
         }
+        // Auto-disconnect (off unless the user switched it on): after the idle period the cookie is refused
+        // until the browser logs in again. Refused requests do not count as activity, so it stays expired.
+        if (services.features.isEnabled(Feature.AUTO_DISCONNECT) && activity.idleFor() > services.idleTimeoutMs()) {
+            drainBody(session)
+            return unauthorized()
+        }
+        activity.touch()
 
         return if (uri.startsWith("/api/")) api(session, uri, method) else staticFile(uri, method)
     }
@@ -271,6 +285,8 @@ class GalleryServer(
         val key = JsonFields.string(raw, "key").orEmpty()
         if (key.length in 16..200 && verifier.accepts(PairingHash.sha256Hex(key))) {
             pairLimiter.recordSuccess(ip)
+            activity.touch()
+            announce(PairingHash.sha256Hex(key), PairingHash.sha256Hex(key))
             val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken" else "$COOKIE_NAME=$token"
             return json(Status.OK, "{\"ok\":true}").apply {
                 addHeader("Set-Cookie", "$cookie; Path=/; HttpOnly; SameSite=Strict")
@@ -281,6 +297,17 @@ class GalleryServer(
         val after = pairLimiter.retryAfterMs(ip)
         if (after > 0) return lockedOut(after)
         return json(Status.FORBIDDEN, "{\"error\":\"not_paired\"}")
+    }
+
+    /** Tells the phone about a browser that connected, once per [id] per server start. Never blocks or fails the request. */
+    private fun announce(id: String, keyHash: String?) {
+        val alerts = services.alerts ?: return
+        if (!seenBrowsers.firstTime(id)) return
+        try {
+            alerts.newBrowser(NewBrowser(keyHash, clock()))
+        } catch (_: Exception) {
+            // An alert that cannot be shown must not stop the browser from connecting.
+        }
     }
 
     private fun lockedOut(waitMs: Long): Response {
