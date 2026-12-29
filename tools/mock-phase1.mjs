@@ -41,6 +41,14 @@ const contacts = [
   { id: 4, name: 'Mama', numbers: ['+63 917 555 0100'], emails: [] },
   { id: 5, name: 'Rico Lim', numbers: ['+63 922 555 0166'], emails: ['rico.lim@example.com'] },
   { id: 6, name: 'Tita Joy', numbers: ['+63 915 555 0133'], emails: [] },
+  { id: 7, name: 'Dennis Cruz', numbers: ['+63 917 555 0201'], emails: [] },
+  { id: 8, name: 'Elena Park', numbers: ['+63 918 555 0202'], emails: ['elena@example.com'] },
+  { id: 9, name: 'Francis Tan', numbers: ['+63 919 555 0203'], emails: [] },
+  { id: 10, name: 'Grace Uy', numbers: ['+63 920 555 0204'], emails: [] },
+  { id: 11, name: 'Henry Ong', numbers: ['+63 921 555 0205'], emails: ['henry@example.com'] },
+  { id: 12, name: 'Isabel Go', numbers: [], emails: ['isabel@example.com'] },
+  { id: 13, name: 'Jun Ramos', numbers: ['+63 923 555 0207'], emails: [] },
+  { id: 14, name: 'Kim Villanueva', numbers: ['+63 924 555 0208'], emails: [] },
 ];
 
 const backup = { url: '', secret: '', photos: true, videos: true, wifiOnly: true };
