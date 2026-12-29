@@ -263,7 +263,7 @@ class GalleryServer(
         return json(Status.OK, Json.session(passcodeRequired(), unlocked, services.deviceName(), flags, idleLockMs = idleMs))
     }
 
-    /** `/api/lock/*`: activity heartbeat, "I went idle", unlock request, unlock request status. */
+    /** The lock endpoints under /api/lock: activity heartbeat, "I went idle", unlock request, unlock request status. */
     private fun lockApi(session: IHTTPSession, uri: String, method: Method, lock: IdleLock?, access: IdleLock.Access?): Response {
         if (lock == null || access == null) return json(Status.OK, "{\"ok\":true,\"enabled\":false}")
         val sid = access.sid
