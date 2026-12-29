@@ -23,14 +23,14 @@ class WallpaperTest {
 
     @Test
     fun `needs the session cookie`() {
-        val s = server { jpeg }
+        val s = server(WallpaperProvider { jpeg })
         assertEquals(401, s.get("/api/wallpaper", cookie = false).code)
     }
 
     @Test
     fun `serves the jpeg with private short cache headers`() {
         var asked = 0
-        val s = server { edge -> asked = edge; jpeg }
+        val s = server(WallpaperProvider { edge -> asked = edge; jpeg })
         val r = s.get("/api/wallpaper")
         assertEquals(200, r.code)
         assertEquals(720, asked)
@@ -49,7 +49,7 @@ class WallpaperTest {
 
     @Test
     fun `unreadable wallpaper answers 204 and never caches`() {
-        val s = server { null }
+        val s = server(WallpaperProvider { null })
         val r = s.get("/api/wallpaper")
         assertEquals(204, r.code)
         assertEquals(0, r.body.size)
@@ -58,14 +58,14 @@ class WallpaperTest {
 
     @Test
     fun `a provider that throws answers 204 instead of crashing`() {
-        val s = server { throw SecurityException("no storage access") }
+        val s = server(WallpaperProvider { throw SecurityException("no storage access") })
         assertEquals(204, s.get("/api/wallpaper").code)
         assertEquals(200, s.get("/api/status").code)
     }
 
     @Test
     fun `follows the status feature switch`() {
-        val s = server({ jpeg }, FeatureFlags { it != Feature.STATUS })
+        val s = server(WallpaperProvider { jpeg }, FeatureFlags { it != Feature.STATUS })
         val r = s.get("/api/wallpaper")
         assertEquals(403, r.code)
         assertTrue(r.text.contains("feature_disabled"))
@@ -73,12 +73,12 @@ class WallpaperTest {
 
     @Test
     fun `only get is served`() {
-        assertEquals(404, server { jpeg }.post("/api/wallpaper", "{}").code)
+        assertEquals(404, server(WallpaperProvider { jpeg }).post("/api/wallpaper", "{}").code)
     }
 
     @Test
     fun `status adds only safe fields`() {
-        val t = server { jpeg }.get("/api/status").text
+        val t = server(WallpaperProvider { jpeg }).get("/api/status").text
         assertTrue(t.contains("\"connection\":\"wifi\""))
         assertTrue(t.contains("\"uptimeSeconds\":125"))
         for (bad in listOf("imei", "serial", "phone", "account", "advertis", "ssid", "ip")) {
