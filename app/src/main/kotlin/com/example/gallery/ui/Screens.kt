@@ -215,7 +215,7 @@ fun NoWifiScreen() = ScreenFrame {
     StatusPill("Not sharing", MaterialTheme.colorScheme.error)
     Spacer(Modifier.height(20.dp))
     Title("Connect to Wi-Fi")
-    Body("Your computer and this phone must be on the same Wi-Fi network, such as your home Wi-Fi or this phone’s personal hotspot. ATD Link will start sharing as soon as you connect.")
+    Body("Your computer and this phone must be on the same network: join your home Wi-Fi, or turn on this phone’s personal hotspot and connect your computer to it. ATD Link starts sharing as soon as it finds the network.")
 }
 
 @Composable
