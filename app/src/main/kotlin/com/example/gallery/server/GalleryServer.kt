@@ -269,11 +269,9 @@ class GalleryServer(
         if (wait > 0) return lockedOut(wait)
 
         val key = JsonFields.string(raw, "key").orEmpty()
-        val keyHash = if (key.length in 16..200) PairingHash.sha256Hex(key) else null
-        if (keyHash != null && verifier.accepts(keyHash)) {
+        if (key.length in 16..200 && verifier.accepts(PairingHash.sha256Hex(key))) {
             pairLimiter.recordSuccess(ip)
-            // A paired browser's session cookie carries its key hash, so unpairing that browser ends its session too.
-            val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken" else "$COOKIE_NAME=$token:$keyHash"
+            val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken" else "$COOKIE_NAME=$token"
             return json(Status.OK, "{\"ok\":true}").apply {
                 addHeader("Set-Cookie", "$cookie; Path=/; HttpOnly; SameSite=Strict")
                 addHeader("Referrer-Policy", "no-referrer")
@@ -582,17 +580,8 @@ class GalleryServer(
         return null
     }
 
-    /**
-     * The link / QR cookie is just the token. A paired browser's cookie is `token:keyHash`, and stops working as soon
-     * as that key is no longer in the phone's paired list (the browser was unpaired).
-     */
-    private fun hasValidCookie(session: IHTTPSession): Boolean {
-        val value = cookieValue(session, COOKIE_NAME) ?: return false
-        val sep = value.indexOf(':')
-        if (sep < 0) return constantTimeEquals(value, token)
-        if (!constantTimeEquals(value.substring(0, sep), token)) return false
-        return services.pairing?.accepts(value.substring(sep + 1).lowercase()) == true
-    }
+    private fun hasValidCookie(session: IHTTPSession): Boolean =
+        cookieValue(session, COOKIE_NAME)?.let { constantTimeEquals(it, token) } == true
 
     private fun redirectWithCookie(): Response {
         val r = newFixedLengthResponse(Status.REDIRECT_SEE_OTHER, "text/plain", "")

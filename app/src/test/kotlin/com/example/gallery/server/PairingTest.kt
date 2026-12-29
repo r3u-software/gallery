@@ -48,49 +48,6 @@ class PairingTest {
         assertTrue(cookie.contains("SameSite=Strict"))
     }
 
-    private fun sessionCookieFor(s: TestServer): String {
-        val set = s.post("/pair/login", "{\"key\":\"$key\"}", cookie = false).header("Set-Cookie")!!
-        return set.substringBefore(";")
-    }
-
-    @Test
-    fun `a paired browser's session works while it is paired`() {
-        val s = server()
-        val cookie = sessionCookieFor(s)
-        assertEquals(200, s.send("GET", "/api/photos", cookie).code)
-    }
-
-    @Test
-    fun `unpairing a browser ends its session at once`() {
-        val keys = PairedKeys().also { it.replace(listOf(PairingHash.sha256Hex(key))) }
-        val s = server(keys)
-        val cookie = sessionCookieFor(s)
-        assertEquals(200, s.send("GET", "/api/photos", cookie).code)
-        keys.replace(emptyList()) // the phone's list after the browser was unpaired
-        assertEquals(401, s.send("GET", "/api/photos", cookie).code)
-        assertEquals(403, s.post("/pair/login", "{\"key\":\"$key\"}", cookie = false).code)
-    }
-
-    @Test
-    fun `unpairing one browser leaves another paired browser and the link session working`() {
-        val other = "0ther-key-abcdefghijklmnopqrstuvwxyz-987654"
-        val keys = PairedKeys().also { it.replace(listOf(PairingHash.sha256Hex(key), PairingHash.sha256Hex(other))) }
-        val s = server(keys)
-        val first = sessionCookieFor(s)
-        val second = s.post("/pair/login", "{\"key\":\"$other\"}", cookie = false).header("Set-Cookie")!!.substringBefore(";")
-        keys.replace(listOf(PairingHash.sha256Hex(other)))
-        assertEquals(401, s.send("GET", "/api/photos", first).code)
-        assertEquals(200, s.send("GET", "/api/photos", second).code)
-        assertEquals(200, s.get("/api/photos").code) // the link / QR cookie is the bare token
-    }
-
-    @Test
-    fun `a cookie with a made up key hash is refused`() {
-        val s = server()
-        val forged = "${GalleryServer.COOKIE_NAME}=$TEST_TOKEN:${"a".repeat(64)}"
-        assertEquals(401, s.send("GET", "/api/photos", forged).code)
-    }
-
     @Test
     fun `a paired key can also set the unlock cookie`() {
         val s = server()
