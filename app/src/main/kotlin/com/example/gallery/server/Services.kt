@@ -15,6 +15,7 @@ enum class Feature(val key: String) {
     MIRROR("mirror"),
     BROWSE("browse"),
     CONTROL("control"),
+    MEDIA("media"),
 }
 
 fun interface FeatureFlags {
@@ -122,6 +123,7 @@ class Services(
     val open: OpenProvider? = null,
     val backup: BackupProvider? = null,
     val browse: FileBrowser? = null,
+    val media: MediaProvider? = null,
     val mirror: MirrorProvider? = null,
     val mirrorInput: MirrorInput? = null,
     val passcode: PasscodeVerifier? = null,

@@ -36,6 +36,17 @@ object Permissions {
         if (Build.VERSION.SDK_INT >= 33) granted(ctx, Manifest.permission.READ_MEDIA_VIDEO)
         else granted(ctx, Manifest.permission.READ_EXTERNAL_STORAGE)
 
+    /** Music can be read. Android 13+ asks for it separately; 11-12 share the storage permission. */
+    fun audioAccess(ctx: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 33) granted(ctx, Manifest.permission.READ_MEDIA_AUDIO)
+        else granted(ctx, Manifest.permission.READ_EXTERNAL_STORAGE)
+
+    /** What switching on Media asks for: music and video access (whichever is not granted yet). */
+    fun mediaToRequest(ctx: Context): Array<String> = buildList {
+        if (!audioAccess(ctx)) add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (!videoAccess(ctx)) add(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE)
+    }.distinct().toTypedArray()
+
     /** True when original GPS data in photos is readable, so backed-up photos keep their location. */
     fun mediaLocation(ctx: Context): Boolean = granted(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION)
 

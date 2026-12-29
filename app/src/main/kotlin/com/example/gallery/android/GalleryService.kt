@@ -86,6 +86,7 @@ class GalleryService : Service() {
             messages = SmsProviderImpl(this),
             files = SharedFilesProvider(this),
             browse = PhoneFiles.browser(),
+            media = MediaStoreMediaProvider(this),
             clipboard = ClipboardHubProvider(this),
             find = ring,
             contacts = ContactsProviderImpl(this),

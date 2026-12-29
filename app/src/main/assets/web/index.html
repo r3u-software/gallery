@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="css/browse.css">
+  <link rel="stylesheet" href="css/media.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -53,6 +54,13 @@
     <symbol id="i-folderplus" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 11v6"/><path d="M9 14h6"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-skipb" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/></symbol>
+    <symbol id="i-skipf" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
   </defs></svg>
 
   <a class="skip" href="#contentArea">Skip to content</a>
@@ -168,6 +176,12 @@
           </div>
         </section>
 
+        <!-- Media -->
+        <section class="view" id="view-media" hidden aria-label="Media">
+          <div class="ctitle"><h1 id="mediaTitle">Music</h1><span class="muted" id="mediaSub"></span></div>
+          <div id="mediaBody"></div>
+        </section>
+
         <!-- Screen mirror -->
         <section class="view" id="view-mirror" hidden aria-label="Screen">
           <div class="ctitle"><h1>Screen</h1><span class="muted">Watch this phone's screen. Taps and typing work only if Computer control is on.</span></div>
@@ -202,6 +216,26 @@
       </main>
     </div>
 
+    <!-- Media player bar: lives outside the views so music keeps playing on every tab -->
+    <div class="mplayer" id="mplayer" role="region" aria-label="Music player" hidden>
+      <div class="mp-now"><span class="mp-title" id="mpTitle"></span><span class="mp-artist" id="mpArtist"></span></div>
+      <div class="mp-ctl">
+        <button type="button" class="mp-btn" id="mpPrev" aria-label="Previous track" title="Previous"><svg class="ic"><use href="#i-skipb"></use></svg></button>
+        <button type="button" class="mp-btn mp-play" id="mpPlay" aria-label="Play" title="Play / pause"><svg class="ic"><use href="#i-play"></use></svg></button>
+        <button type="button" class="mp-btn" id="mpNext" aria-label="Next track" title="Next"><svg class="ic"><use href="#i-skipf"></use></svg></button>
+      </div>
+      <div class="mp-seek">
+        <span class="mp-time" id="mpCur">0:00</span>
+        <input type="range" id="mpSeek" min="0" max="1000" step="1" value="0" aria-label="Seek">
+        <span class="mp-time" id="mpDur">0:00</span>
+      </div>
+      <div class="mp-vol">
+        <button type="button" class="mp-btn" id="mpMute" aria-label="Mute" title="Mute"><svg class="ic"><use href="#i-volume"></use></svg></button>
+        <input type="range" id="mpVol" min="0" max="100" step="1" value="100" aria-label="Volume">
+      </div>
+      <button type="button" class="mp-btn" id="mpClose" aria-label="Stop and close player" title="Close player"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+
     <footer class="status" id="statusbar">
       <span class="ok" id="stConn"><span class="dot"></span>Connected</span>
       <span id="stDevice">Phone</span>
@@ -233,6 +267,17 @@
       <img id="vImg" alt="" draggable="false">
       <div class="v-spinner" id="vSpinner" aria-hidden="true"></div>
     </div>
+  </div>
+
+  <!-- Video viewer -->
+  <div class="mviewer" id="mviewer" role="dialog" aria-modal="true" aria-label="Video player" hidden>
+    <div class="viewer-top">
+      <div class="v-title"><span class="v-name" id="mvName"></span><span class="v-pos" id="mvPos"></span></div>
+      <div class="v-actions"><button type="button" class="icon-btn" id="mvClose" aria-label="Close player" title="Close (Esc)">✕</button></div>
+    </div>
+    <button type="button" class="nav prev" id="mvPrev" aria-label="Previous video" title="Previous">‹</button>
+    <button type="button" class="nav next" id="mvNext" aria-label="Next video" title="Next">›</button>
+    <div class="mv-stage"><video id="mvVideo" controls playsinline preload="metadata"></video><p class="mv-error" id="mvError" role="alert" hidden></p></div>
   </div>
 
   <!-- Swipe review: one photo at a time, left = trash, right = keep -->
