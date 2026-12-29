@@ -272,3 +272,56 @@ main.content { padding: 0; min-height: 0; min-width: 0; overflow-y: auto; overfl
 .tl-bub { position: absolute; right: 74px; padding: 6px 12px; border-radius: 10px; background: #1b1c1f; color: #fff; font-size: 13px; font-weight: 600; pointer-events: none; white-space: nowrap; }
 @media (max-width: 560px) { .tl { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tl-col { transition: none; } }
+
+/* Phone tab: CSS phone with the wallpaper, rings and status tiles */
+.ph-hero { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 14px; }
+.ph-stage { display: grid; justify-items: center; gap: 12px; }
+.ph-note { margin: 0; font-size: 12.5px; text-align: center; max-width: 30ch; }
+.ph-device { position: relative; width: 100%; max-width: 260px; aspect-ratio: 9 / 19; padding: 9px; border-radius: 42px; background: linear-gradient(145deg, #34363c, #0d0e10);
+  box-shadow: 0 0 0 1.5px #55575e inset, 0 24px 50px rgba(10, 12, 24, 0.28), 0 4px 12px rgba(10, 12, 24, 0.18); }
+.ph-btn { position: absolute; width: 3px; border-radius: 2px; background: #2a2b30; }
+.ph-btn-a { right: -2px; top: 24%; height: 12%; }
+.ph-btn-b { left: -2px; top: 20%; height: 7%; }
+.ph-screen { position: relative; height: 100%; border-radius: 34px; overflow: hidden; color: #fff; isolation: isolate;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 85%, #000) 0%, var(--accent-2, #8b5cf6) 55%, color-mix(in srgb, var(--accent-2, #8b5cf6) 50%, #000) 100%); }
+.ph-screen.nowall::before { content: ""; position: absolute; inset: -20%; z-index: -1; opacity: 0.55;
+  background: radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.45), transparent 45%), radial-gradient(circle at 80% 75%, rgba(255, 255, 255, 0.25), transparent 50%); }
+.ph-wall { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.ph-wall[hidden] { display: none; }
+.ph-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.38), transparent 28%, transparent 62%, rgba(0, 0, 0, 0.3)); }
+.ph-sbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px 0; font-size: 11.5px; font-weight: 600; position: relative; min-height: 30px; }
+.ph-cam { position: absolute; left: 50%; top: 10px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #050506; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08), inset 0 0 0 2px #14151c; }
+.ph-sys { display: flex; align-items: center; gap: 5px; }
+.ph-ico { width: 14px; height: 14px; }
+.ph-bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.ph-bars i { width: 2.5px; background: #fff; border-radius: 1px; }
+.ph-bars i:nth-child(1) { height: 3px; } .ph-bars i:nth-child(2) { height: 5px; } .ph-bars i:nth-child(3) { height: 7px; } .ph-bars i:nth-child(4) { height: 10px; }
+.ph-bat { position: relative; width: 20px; height: 10px; border: 1.3px solid rgba(255, 255, 255, 0.85); border-radius: 3px; padding: 1px; box-sizing: border-box; }
+.ph-bat::after { content: ""; position: absolute; right: -3.5px; top: 2.5px; width: 2px; height: 3.5px; border-radius: 0 1px 1px 0; background: rgba(255, 255, 255, 0.85); }
+.ph-bat i { display: block; height: 100%; background: #fff; border-radius: 1px; transition: width 0.6s var(--ease); }
+.ph-bat.chg i { background: #6ee7a8; }
+.ph-bat.low i { background: #ff6b6b; }
+.ph-pct { font-variant-numeric: tabular-nums; }
+.ph-lock { text-align: center; margin-top: 16%; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
+.ph-clock { font-size: 54px; line-height: 1; font-weight: 300; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.ph-date { margin-top: 6px; font-size: 13px; font-weight: 500; opacity: 0.92; }
+.ph-hint { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); padding: 4px 10px; border-radius: 99px; font-size: 11px; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(6px); }
+.ph-hint[hidden] { display: none; }
+.ph-home { position: absolute; left: 50%; bottom: 9px; width: 34%; height: 4px; margin-left: -17%; border-radius: 3px; background: rgba(255, 255, 255, 0.85); }
+.ph-side { display: grid; gap: 14px; min-width: 0; }
+.ph-side .status-grid { margin: 0; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.ring-card { justify-items: center; text-align: center; padding: 20px 16px; gap: 10px; }
+.ring { position: relative; width: 132px; height: 132px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring-bg { stroke: var(--surface-2); }
+.ring-fg { stroke: var(--accent); stroke-dasharray: 0 100; transition: stroke-dasharray 0.8s var(--ease), stroke 0.3s; }
+.ring.low .ring-fg { stroke: var(--danger); }
+.ring-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
+.ring-val { font-size: 26px; font-variant-numeric: tabular-nums; }
+.ph-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.ph-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 4px; min-width: 0; }
+.ph-tile strong { overflow-wrap: anywhere; font-size: 15px; }
+@media (max-width: 760px) { .ph-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; } .ph-device { max-width: 230px; } }
+@media (prefers-reduced-motion: reduce) { .ring-fg, .ph-bat i { transition: none; } }
