@@ -84,6 +84,11 @@
             </intent-filter>
         </service>
 
+        <!-- Handles the Unpair / "It was me" buttons on the new-browser alert. Not reachable from other apps. -->
+        <receiver
+            android:name=".android.BrowserAlertReceiver"
+            android:exported="false" />
+
         <service
             android:name=".android.GalleryService"
             android:exported="false"

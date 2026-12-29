@@ -351,6 +351,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     blockCapture: Boolean = true,
     onBlockCapture: (Boolean) -> Unit = {},
+    idleMinutes: Int = 30,
+    onIdleMinutes: (Int) -> Unit = {},
 ) = ScreenFrame {
     Title("What your computer can use")
     Body("Switch on only what you need. Your computer can only reach what you switch on, and only after it is paired.")
@@ -367,6 +369,17 @@ fun SettingsScreen(
                         Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = row.enabled, onCheckedChange = { onToggle(row, it) })
+                }
+                if (row.enabled && row.feature == com.example.gallery.server.Feature.AUTO_DISCONNECT) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Disconnect after being idle for", style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        com.example.gallery.android.IdlePrefs.CHOICES.forEach { m ->
+                            TextButton(onClick = { onIdleMinutes(m) }) {
+                                Text(if (m == idleMinutes) "• $m min" else "$m min", fontWeight = if (m == idleMinutes) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
                 }
                 if (row.enabled && row.problem != null) {
                     Spacer(Modifier.height(8.dp))
