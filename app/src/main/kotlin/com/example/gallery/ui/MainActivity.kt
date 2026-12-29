@@ -242,6 +242,12 @@ class MainActivity : FragmentActivity() {
                 "Grant permission",
             ),
             row(Feature.FILES, "Files and clipboard", "Send files and text between phone and computer", null, null),
+            row(
+                Feature.MEDIA, "Media",
+                "Play the music and videos on this phone in the browser. Nothing is copied: it streams from the phone",
+                if (Permissions.mediaToRequest(this).isEmpty()) null else "Needs permission to read music and videos",
+                "Grant permission",
+            ),
             row(Feature.MIRROR, "Screen mirror", "Show this phone’s screen in the browser. You start it from this app each time", null, null),
             row(
                 Feature.BROWSE, "Browse phone files",
@@ -335,6 +341,8 @@ class MainActivity : FragmentActivity() {
                 }
             Feature.CONTROL ->
                 if (force || !MirrorControl.isConnected()) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            Feature.MEDIA ->
+                Permissions.mediaToRequest(this).let { if (it.isNotEmpty()) smsPermissions.launch(it) }
             Feature.CONTACTS ->
                 if (!contactsGranted()) smsPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
             Feature.BROWSE ->

@@ -86,6 +86,7 @@ class GalleryService : Service() {
             messages = SmsProviderImpl(this),
             files = SharedFilesProvider(this),
             browse = PhoneFiles.browser(),
+            media = MediaStoreMediaProvider(this),
             clipboard = ClipboardHubProvider(this),
             find = ring,
             contacts = ContactsProviderImpl(this),
@@ -99,6 +100,7 @@ class GalleryService : Service() {
             alerts = BrowserAlertNotifier(applicationContext),
             idleTimeoutMs = { IdlePrefs(applicationContext).minutes * 60_000L },
             deviceName = { deviceName(this) },
+            wallpaper = WallpaperProviderImpl(this),
         )
         val cat = PhotoCatalog { store.loadAll() }
         catalog = cat

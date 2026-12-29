@@ -51,7 +51,8 @@ object Json {
     fun status(d: DeviceStatus): String =
         "{\"name\":${str(d.name)},\"model\":${str(d.model)},\"androidVersion\":${str(d.androidVersion)}," +
             "\"batteryPercent\":${d.batteryPercent},\"charging\":${d.charging}," +
-            "\"storageFreeBytes\":${d.storageFreeBytes},\"storageTotalBytes\":${d.storageTotalBytes}}"
+            "\"storageFreeBytes\":${d.storageFreeBytes},\"storageTotalBytes\":${d.storageTotalBytes}," +
+            "\"connection\":${str(d.connection)},\"uptimeSeconds\":${d.uptimeSeconds}}"
 
     fun notifications(connected: Boolean, items: List<NotificationItem>): String =
         "{\"connected\":$connected,\"items\":[" + items.joinToString(",") {

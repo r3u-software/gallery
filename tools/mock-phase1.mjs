@@ -6,12 +6,14 @@
 
 import crypto from 'node:crypto';
 import { handleBrowse } from './mock-browse.mjs';
+import { handleMedia } from './mock-media.mjs';
 
 const UNLOCK = 'gallery_unlock';
 const PASSCODE = process.env.PASSCODE || '';
 const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true, control: process.env.CONTROL === '0' ? false : true };
 FEATURES.autoDisconnect = false; // phone-side idle logout (off by default)
 FEATURES.browse = true; // phone file manager (mock-browse.mjs)
+FEATURES.media = true; // Media app (mock-media.mjs)
 for (const f of (process.env.OFF || '').split(',').filter(Boolean)) FEATURES[f] = false;
 const fails = { n: 0, until: 0 };
 
@@ -72,6 +74,7 @@ export function mintBid(locked = false) {
 export const idleEnabled = () => IDLE_MS > 0;
 const evalLocked = (s) => { if (!s.locked && Date.now() - s.last >= IDLE_MS) s.locked = true; return s.locked; };
 const reqStatus = (r) => { if (r.status === 'pending' && Date.now() - r.at >= REQUEST_TTL_MS) r.status = 'expired'; return r.status; };
+const WALLPAPER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2b64"/><stop offset="0.55" stop-color="#7b4397"/><stop offset="1" stop-color="#f8a06b"/></linearGradient></defs><rect width="360" height="760" fill="url(#g)"/><circle cx="250" cy="520" r="90" fill="#ffd8a8" opacity="0.85"/><path d="M0 600 Q90 520 180 600 T360 580 V760 H0Z" fill="#1a1233" opacity="0.8"/></svg>';
 
 const readBody = (req) => new Promise((res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => res(b)); });
 const field = (raw, k) => { try { return JSON.parse(raw)[k]; } catch { return undefined; } };
@@ -81,12 +84,13 @@ const featureOf = (p) =>
     : p.startsWith('/api/sms') ? 'messages'
       : p === '/api/contacts' ? 'contacts'
       : p.startsWith('/api/files') || p.startsWith('/api/clipboard') ? 'files'
-        : p === '/api/status' ? 'status'
+        : p === '/api/status' || p === '/api/wallpaper' ? 'status'
           : p.startsWith('/api/find') || p === '/api/open' ? 'find'
             : p.startsWith('/api/backup') ? 'backup'
             : p === '/api/mirror/input' ? 'control'
             : p.startsWith('/api/mirror') ? 'mirror'
             : p.startsWith('/api/browse') ? 'browse'
+            : p.startsWith('/api/media') ? 'media'
             : p.startsWith('/api/photos') || p === '/api/albums' || p === '/api/download' || p.startsWith('/api/trash') ? 'photos'
               : null;
 
@@ -197,6 +201,7 @@ export async function handlePhase1(req, url, send0, json0, res) {
 
   const p = url.pathname;
   if (await handleBrowse(req, url, send, json)) return true;
+  if (await handleMedia(req, url, json, res)) return true;
   if (p === '/api/mirror/status') { json(200, { active: process.env.MIRROR === '1', control: process.env.MIRROR === '1' && FEATURES.control && process.env.SERVICE !== '0', quality: mirrorQuality }); return true; }
   if (p === '/api/mirror/input' && req.method === 'POST') {
     const raw = await readBody(req);
@@ -225,7 +230,14 @@ export async function handlePhase1(req, url, send0, json0, res) {
     return true;
   }
   if (p === '/api/status') {
-    json(200, { name: 'Mock phone', model: 'Pixel 8', androidVersion: '14', batteryPercent: 53, charging: true, storageFreeBytes: 41e9, storageTotalBytes: 128e9 });
+    json(200, { name: 'Mock phone', model: 'Pixel 8', androidVersion: '14', batteryPercent: 53, charging: true, storageFreeBytes: 41e9, storageTotalBytes: 128e9, connection: process.env.CONN || 'wifi', uptimeSeconds: Math.floor(process.uptime()) + 3720 });
+    return true;
+  }
+  if (p === '/api/wallpaper') {
+    if (process.env.WALLPAPER === '0') { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); return true; }
+    // Placeholder wallpaper: a generated SVG (no binary in the repo). The real phone sends a JPEG.
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'private, max-age=60' });
+    res.end(WALLPAPER_SVG);
     return true;
   }
   if (p === '/api/notifications' && req.method === 'GET') { json(200, { connected: true, items: notifs }); return true; }

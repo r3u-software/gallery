@@ -21,6 +21,8 @@ repo are listed in "What is not in this repo".
 | Roadmap + presentation | separate repo `r3u-gallery-roadmap` | 21-slide deck (screenshots come from the `screenshots.yml` workflow here: mock data + emulator, never real phone data). Phases 2-4 are marked ON HOLD. |
 
 Current release: **v1.3.3**. Everything builds, tests and releases on GitHub (Actions, Codespaces). **Nothing is
+
+Media app (Music and Videos, played from the phone by HTTP Range streaming, nothing copied) sits behind the `media` switch (off by default, 403 `feature_disabled`). Server: `server/Media.kt`; phone side: `android/MediaStoreMediaProvider.kt`; web: `js/apps/media.js`; mock: `tools/mock-media.mjs` (PUT a clip to `/api/media/_mock/video` to test video).
 installed on the owner's PC for development.** `.devcontainer/` gives JDK 17 + Android SDK + Gradle.
 
 ## Decisions that are settled (do not reopen without a reason)
