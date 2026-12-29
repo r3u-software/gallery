@@ -24,7 +24,8 @@ async function load() {
   try {
     const data = await fetchContacts();
     S.permission = data.permission;
-    S.items = data.items;
+    // A to Z, so the letter headers and the rail line up whatever order the phone sent.
+    S.items = [...data.items].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     S.loaded = true;
     $('contactsHint').textContent = data.permission ? plural(data.items.length, 'contact', 'contacts') : '';
     if (!S.selected || !S.items.some((c) => c.id === S.selected)) S.selected = S.items[0]?.id ?? null;
@@ -55,27 +56,39 @@ function renderCard() {
   }
   const card = el('section', 'ccard');
   const hero = el('div', 'chero');
+  hero.style.setProperty('--hero', colorFor(c.name));
   const av = el('span', 'cavatar', initials(c.name));
-  av.style.background = colorFor(c.name);
-  const who = el('div');
-  who.append(el('h2', 'cname', c.name));
+  const who = el('div', 'cwho');
+  const counts = [
+    c.numbers.length ? plural(c.numbers.length, 'number', 'numbers') : '',
+    c.emails.length ? plural(c.emails.length, 'email', 'emails') : '',
+  ].filter(Boolean).join(' · ');
+  who.append(el('h2', 'cname', c.name), el('p', 'csub', c.numbers[0] || c.emails[0] || 'Nothing saved'));
+  if (counts) who.append(el('p', 'csub dim', counts));
   hero.append(av, who);
-
-  const actions = el('div', 'cactions');
-  const first = c.numbers[0];
-  if (first) {
-    const msg = el('button', 'btn');
-    msg.type = 'button';
-    msg.append(svgIcon('send'), document.createTextNode('Send message'));
-    msg.addEventListener('click', () => messages.compose(first));
-    const call = el('button', 'btn ghost');
-    call.type = 'button';
-    call.append(svgIcon('call'), document.createTextNode('Call on phone'));
-    call.addEventListener('click', () => askOpen('dial', first, true));
-    actions.append(msg, call);
-  }
-  hero.append(actions);
   card.append(hero);
+
+  const first = c.numbers[0];
+  const action = (icon, label, run, off = false) => {
+    const b = el('button', 'cact');
+    b.type = 'button';
+    b.disabled = off;
+    const ic = el('span', 'cact-ic');
+    ic.append(svgIcon(icon));
+    b.append(ic, el('span', 'cact-l', label));
+    b.addEventListener('click', run);
+    return b;
+  };
+  const actions = el('div', 'cactions');
+  actions.append(
+    action('send', 'Message', () => messages.compose(first), !first),
+    action('call', 'Call on phone', () => askOpen('dial', first, true), !first),
+    action('copy', 'Copy number', () => copyText(first), !first),
+  );
+  if (c.emails[0]) actions.append(action('copy', 'Copy email', () => copyText(c.emails[0])));
+  card.append(actions);
+  const body = el('div', 'cbody');
+  card.append(body);
 
   const row = (label, value, extras = []) => {
     const r = el('div', 'crow');
@@ -89,9 +102,9 @@ function renderCard() {
     b.addEventListener('click', () => copyText(text));
     return b;
   };
-  c.numbers.forEach((n, i) => card.append(row(i === 0 ? 'Phone' : '', n, [copyBtn(n)])));
-  c.emails.forEach((m, i) => card.append(row(i === 0 ? 'Email' : '', m, [copyBtn(m)])));
-  if (!c.numbers.length && !c.emails.length) card.append(row('', 'No number or email saved.'));
+  c.numbers.forEach((n, i) => body.append(row(i === 0 ? 'Phone' : '', n, [copyBtn(n)])));
+  c.emails.forEach((m, i) => body.append(row(i === 0 ? 'Email' : '', m, [copyBtn(m)])));
+  if (!c.numbers.length && !c.emails.length) body.append(row('', 'No number or email saved.'));
   box.append(card);
 }
 
@@ -120,11 +133,20 @@ export const app = {
       c.append(el('div', 'pane-note', S.query ? 'No contact matches.' : 'No contacts yet.'));
       return;
     }
+    const wrap = el('div', 'clist');
+    c.append(wrap);
+    const letters = [];
     let letter = '';
     for (const ct of list) {
       const l = (ct.name[0] || '#').toUpperCase();
       const key = /[A-Z]/.test(l) ? l : '#';
-      if (key !== letter) { letter = key; c.append(el('div', 'letter', key)); }
+      if (key !== letter) {
+        letter = key;
+        letters.push(key);
+        const head = el('div', 'letter', key);
+        head.dataset.letter = key;
+        wrap.append(head);
+      }
       const row = el('button', `trow${S.selected === ct.id ? ' on' : ''}`);
       row.type = 'button';
       const av = el('span', 'av', initials(ct.name));
@@ -134,7 +156,23 @@ export const app = {
       meta.firstChild.append(el('span', 'nm', ct.name));
       row.append(av, meta);
       row.addEventListener('click', () => { S.selected = ct.id; shell.refreshPane(); renderCard(); shell.refreshRibbon(); shell.togglePane(false); });
-      c.append(row);
+      wrap.append(row);
+    }
+    // A to Z rail on the right edge: jump to a letter. Only worth showing for a longer list.
+    if (letters.length >= 6 && list.length >= 10) {
+      const rail = el('div', 'rail');
+      const col = el('div', 'rail-col');
+      col.setAttribute('role', 'navigation');
+      col.setAttribute('aria-label', 'Jump to letter');
+      for (const key of letters) {
+        const b = el('button', '', key);
+        b.type = 'button';
+        b.setAttribute('aria-label', `Jump to ${key}`);
+        b.addEventListener('click', () => wrap.querySelector(`.letter[data-letter="${key}"]`)?.scrollIntoView({ block: 'start' }));
+        col.append(b);
+      }
+      rail.append(col);
+      wrap.prepend(rail);
     }
   },
 

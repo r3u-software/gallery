@@ -139,15 +139,42 @@ main.content { padding: 0; min-height: 0; min-width: 0; overflow-y: auto; overfl
 .composer textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* contacts */
-.ccard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; max-width: 760px; }
-.chero { display: flex; align-items: center; gap: 20px; padding-bottom: 14px; flex-wrap: wrap; }
-.cavatar { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 28px; flex: none; }
-.cname { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
-.cactions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.ccard { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; max-width: 760px; overflow: hidden; }
+.chero { --hero: var(--accent); display: flex; align-items: flex-end; gap: 20px; padding: 54px 28px 22px; color: #fff; flex-wrap: wrap;
+  background: var(--hero); background: linear-gradient(135deg, var(--hero), color-mix(in srgb, var(--hero) 48%, #000)); }
+.cavatar { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; font-weight: 700; font-size: 34px;
+  background: rgba(255, 255, 255, 0.2); border: 3px solid rgba(255, 255, 255, 0.85); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.cwho { min-width: 0; flex: 1; }
+.cname { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
+.csub { margin: 4px 0 0; font-size: 14px; opacity: 0.92; overflow-wrap: anywhere; }
+.csub.dim { opacity: 0.72; font-size: 13px; }
+.cactions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 26px; padding: 18px 24px 6px; }
+.cact { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 7px; cursor: pointer; font-size: 12.5px; color: var(--text); }
+.cact-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); transition: transform 0.15s, background 0.15s, color 0.15s; }
+.cact-ic svg { width: 22px; height: 22px; }
+.cact:hover .cact-ic, .cact:focus-visible .cact-ic { background: var(--accent); color: var(--accent-ink); transform: translateY(-2px); }
+.cact:active .cact-ic { transform: scale(0.94); }
+.cact:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+.cact[disabled] { opacity: 0.45; cursor: default; pointer-events: none; }
+.cbody { padding: 8px 24px 18px; }
 .crow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.crow:first-child { border-top: 0; }
 .crow .k { width: 80px; color: var(--muted); font-size: 12.5px; flex: none; }
 .crow .v { flex: 1; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 .crow .btn { padding: 5px 10px; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ccard { animation: cardIn 0.28s ease-out; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+/* A to Z rail beside the contact list */
+.clist { position: relative; }
+.rail { position: sticky; top: 0; height: 0; z-index: 3; }
+.rail-col { position: absolute; right: 4px; top: 6px; display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.rail-col button { all: unset; cursor: pointer; width: 16px; text-align: center; font-size: 10px; line-height: 14px; font-weight: 700; color: var(--muted); border-radius: 4px; }
+.rail-col button:hover, .rail-col button:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.clist .trow { padding-right: 26px; }
+@media (max-height: 560px) { .rail { display: none; } .clist .trow { padding-right: 10px; } }
 
 /* phone */
 .status-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 14px; }
