@@ -27,3 +27,19 @@ class CapturePrefs(context: Context) {
             prefs.edit().putBoolean("blocked", value).apply()
         }
 }
+
+/** How long a browser session may sit idle before Auto-disconnect ends it (only used while that switch is on). */
+class IdlePrefs(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("idle", Context.MODE_PRIVATE)
+
+    var minutes: Int
+        get() = prefs.getInt("minutes", DEFAULT_MINUTES).takeIf { it in CHOICES } ?: DEFAULT_MINUTES
+        set(value) {
+            prefs.edit().putInt("minutes", value).apply()
+        }
+
+    companion object {
+        const val DEFAULT_MINUTES = 30
+        val CHOICES = listOf(5, 15, 30, 60)
+    }
+}

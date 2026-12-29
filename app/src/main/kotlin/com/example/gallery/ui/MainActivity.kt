@@ -33,6 +33,7 @@ import com.example.gallery.android.BackupPrefs
 import com.example.gallery.android.BackupScheduler
 import com.example.gallery.android.CapturePrefs
 import com.example.gallery.android.FeaturePrefs
+import com.example.gallery.android.IdlePrefs
 import com.example.gallery.android.GalleryService
 import com.example.gallery.android.MirrorControl
 import com.example.gallery.android.MirrorHub
@@ -66,6 +67,7 @@ class MainActivity : FragmentActivity() {
     private var showReview by mutableStateOf(false)
     private var showPairing by mutableStateOf(false)
     private var captureBlocked by mutableStateOf(true)
+    private var idleMinutes by mutableStateOf(IdlePrefs.DEFAULT_MINUTES)
 
     /** Bumped on resume and after permission results so permission-dependent labels recompute. */
     private var refreshTick by mutableIntStateOf(0)
@@ -109,6 +111,7 @@ class MainActivity : FragmentActivity() {
      */
     private fun blockCapture() {
         captureBlocked = CapturePrefs(this).blocked
+        idleMinutes = IdlePrefs(this).minutes
         applyCaptureBlock()
     }
 
@@ -250,6 +253,7 @@ class MainActivity : FragmentActivity() {
                 "Open settings",
             ),
             row(Feature.FIND, "Find my phone and open on phone", "Ring this phone, or open a link, number or map on it", null, null),
+            row(Feature.AUTO_DISCONNECT, "Auto-disconnect", "End a browser session after it has been idle, so it must log in again", null, null),
         )
         SettingsScreen(
             rows = rows,
@@ -280,6 +284,11 @@ class MainActivity : FragmentActivity() {
             onFix = { r -> onFeatureEnabled(r.feature, force = true) },
             onStopRinging = {},
             onBack = { showSettings = false },
+            idleMinutes = idleMinutes,
+            onIdleMinutes = { m ->
+                IdlePrefs(this).minutes = m
+                idleMinutes = m
+            },
             blockCapture = captureBlocked,
             onBlockCapture = { on ->
                 CapturePrefs(this).blocked = on

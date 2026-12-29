@@ -96,6 +96,8 @@ class GalleryService : Service() {
             mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
+            alerts = BrowserAlertNotifier(applicationContext),
+            idleTimeoutMs = { IdlePrefs(applicationContext).minutes * 60_000L },
             deviceName = { deviceName(this) },
         )
         val cat = PhotoCatalog { store.loadAll() }

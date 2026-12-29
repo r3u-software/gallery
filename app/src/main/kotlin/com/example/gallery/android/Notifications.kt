@@ -15,10 +15,12 @@ object Notifications {
     const val CHANNEL_SERVER = "server"
     const val CHANNEL_TRASH = "trash"
     const val CHANNEL_OPEN = "open"
+    const val CHANNEL_BROWSER = "browser"
     const val ID_SERVER = 1
     const val ID_TRASH = 2
     const val ID_OPEN = 3
     const val ID_MIRROR = 4
+    const val ID_BROWSER = 5
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -28,6 +30,9 @@ object Notifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_OPEN, ctx.getString(R.string.channel_open), NotificationManager.IMPORTANCE_HIGH),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_BROWSER, ctx.getString(R.string.channel_browser), NotificationManager.IMPORTANCE_HIGH),
         )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_TRASH, ctx.getString(R.string.channel_trash), NotificationManager.IMPORTANCE_HIGH),

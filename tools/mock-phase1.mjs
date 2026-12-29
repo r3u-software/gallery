@@ -8,6 +8,7 @@ import { handleMedia } from './mock-media.mjs';
 const UNLOCK = 'gallery_unlock';
 const PASSCODE = process.env.PASSCODE || '';
 const FEATURES = { photos: true, notifications: true, messages: true, contacts: true, files: true, status: true, find: true, backup: true, mirror: true, control: process.env.CONTROL === '0' ? false : true };
+FEATURES.autoDisconnect = false; // phone-side idle logout (off by default)
 FEATURES.browse = true; // phone file manager (mock-browse.mjs)
 FEATURES.media = true; // Media app (mock-media.mjs)
 for (const f of (process.env.OFF || '').split(',').filter(Boolean)) FEATURES[f] = false;

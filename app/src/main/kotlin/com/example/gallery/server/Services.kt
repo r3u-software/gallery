@@ -16,6 +16,7 @@ enum class Feature(val key: String) {
     BROWSE("browse"),
     CONTROL("control"),
     MEDIA("media"),
+    AUTO_DISCONNECT("autoDisconnect"),
 }
 
 fun interface FeatureFlags {
@@ -130,6 +131,9 @@ class Services(
     val pairing: PairingVerifier? = null,
     val features: FeatureFlags = FeatureFlags { true },
     val deviceName: () -> String = { "Phone" },
+    val alerts: BrowserAlerts? = null,
+    /** Idle time after which a browser session ends, when Feature.AUTO_DISCONNECT is on. */
+    val idleTimeoutMs: () -> Long = { SessionActivity.DEFAULT_IDLE_MS },
 )
 
 /**
