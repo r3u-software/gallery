@@ -48,6 +48,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // ML Kit's bundled models carry native code for every CPU type (about 10 MB each). Real phones are ARM,
+            // so the release APK leaves out the x86 ones (emulators and Chromebooks). Debug builds keep all four.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

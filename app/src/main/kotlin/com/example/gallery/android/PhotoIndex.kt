@@ -222,7 +222,11 @@ object AiScheduler {
 
 class AiIndexWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        val more = PhotoIndexer.run(applicationContext) { isStopped }
+        val more = try {
+            PhotoIndexer.run(applicationContext) { isStopped }
+        } catch (_: Exception) {
+            false // the analyser could not start (for example on an unsupported device): leave search on what is indexed
+        }
         if (more && !isStopped) AiScheduler.continueLater(applicationContext)
         return Result.success()
     }

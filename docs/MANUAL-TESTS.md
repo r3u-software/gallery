@@ -77,3 +77,13 @@ node landing/validate.test.mjs   # landing link validation
 |---|---|---|---|
 | | | | |
 
+## Ask AI photo search (on a real phone)
+
+Not measured yet: label and text quality, indexing time per photo, battery use. Check these once on the owner's phone.
+
+1. Features: the **Ask AI photo search** row is off. Switch it on: an explanation appears, then the phone lock is asked. Cancelling either leaves it off.
+2. With it on, the row shows "Analysed X of Y photos". Plug in the charger: it should move (not on battery while "Only while charging" is on).
+3. Album list: GCash and CamScanner start unticked. Tick one: its photos are analysed. Untick: they disappear from search at once.
+4. Dashboard, **Ask AI**: try "Find my receipts", "Photos of food", "Screenshots with text", "photos from March", "yesterday". Results open in the viewer.
+5. Switch the row off: the dashboard button greys out and `/api/ai/search` answers 403 `feature_disabled`.
+6. Privacy check: with the app in the foreground while indexing, confirm no traffic leaves the phone for ML Kit (for example `adb shell dumpsys netstats` before and after, or a router-level capture). ML Kit's bundled SDK can queue anonymous usage logs; if any are seen, remove its data-transport components in the manifest.
