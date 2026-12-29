@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { handlePhase1 } from './mock-phase1.mjs';
+import { handlePhase1, mintBid, idleEnabled, BID_COOKIE } from './mock-phase1.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets/web');
 const PORT = Number(process.env.PORT || 8099);
@@ -123,7 +123,9 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/' && url.searchParams.has('t')) {
     if (url.searchParams.get('t') !== TOKEN) return send(401, 'Open the link from the app');
-    return send(303, '', { Location: '/', 'Set-Cookie': `${COOKIE}=${TOKEN}; Path=/; HttpOnly; SameSite=Strict` });
+    const cookies = [`${COOKIE}=${TOKEN}; Path=/; HttpOnly; SameSite=Strict`];
+    if (idleEnabled()) cookies.push(`${BID_COOKIE}=${mintBid()}; Path=/; HttpOnly; SameSite=Strict`); // IDLE_MS=... turns the idle lock on
+    return send(303, '', { Location: '/', 'Set-Cookie': cookies });
   }
   if (!(req.headers.cookie || '').split(';').some((c) => c.trim() === `${COOKIE}=${TOKEN}`)) {
     return send(401, 'Open the link shown in the ATD Link app.', { 'Content-Type': 'text/html' });

@@ -1,7 +1,10 @@
 // Phase 1 mock endpoints, mounted by mock-server.mjs. Dev tool only.
 // PASSCODE=letmein  -> require the passcode (tests the lock screen)
 // OFF=messages,find -> switch features off (tests disabled tabs)
+// IDLE_MS=8000      -> idle lock after 8 seconds without page activity (0 / unset = off). The mock "phone" answers
+//                      unlock requests through POST /api/mock/phone/approve and /api/mock/phone/deny (dev only).
 
+import crypto from 'node:crypto';
 import { handleBrowse } from './mock-browse.mjs';
 import { handleMedia } from './mock-media.mjs';
 
@@ -57,6 +60,20 @@ const contacts = [
 const backup = { url: '', secret: '', photos: true, videos: true, wifiOnly: true };
 const backupSettings = () => ({ configured: !!(backup.url && backup.secret), urlHint: backup.url ? '…' + backup.url.slice(-14) : '', photos: backup.photos, videos: backup.videos, wifiOnly: backup.wifiOnly, builtIn: !!process.env.BACKUP_BUILTIN });
 
+// ---- idle lock: same rules as the phone's IdleLock (per-browser session, 423 idle_locked, unlock requests that expire)
+const IDLE_MS = Number(process.env.IDLE_MS || 0);
+const REQUEST_TTL_MS = Number(process.env.IDLE_REQUEST_TTL_MS || 120000);
+const idleSessions = new Map(); // id -> { last, locked, pending }
+const idleRequests = new Map(); // id -> { sid, at, status }
+export const BID_COOKIE = 'mock_bid';
+export function mintBid(locked = false) {
+  const id = crypto.randomBytes(8).toString('hex');
+  idleSessions.set(id, { last: Date.now(), locked, pending: null, lastAsk: 0 });
+  return id;
+}
+export const idleEnabled = () => IDLE_MS > 0;
+const evalLocked = (s) => { if (!s.locked && Date.now() - s.last >= IDLE_MS) s.locked = true; return s.locked; };
+const reqStatus = (r) => { if (r.status === 'pending' && Date.now() - r.at >= REQUEST_TTL_MS) r.status = 'expired'; return r.status; };
 const WALLPAPER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2b64"/><stop offset="0.55" stop-color="#7b4397"/><stop offset="1" stop-color="#f8a06b"/></linearGradient></defs><rect width="360" height="760" fill="url(#g)"/><circle cx="250" cy="520" r="90" fill="#ffd8a8" opacity="0.85"/><path d="M0 600 Q90 520 180 600 T360 580 V760 H0Z" fill="#1a1233" opacity="0.8"/></svg>';
 
 const readBody = (req) => new Promise((res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => res(b)); });
@@ -101,14 +118,69 @@ function serveMirrorStream(req, res) {
 }
 
 /** Returns true when the request was handled. */
-export async function handlePhase1(req, url, send, json, res) {
+export async function handlePhase1(req, url, send0, json0, res) {
   const cookies = (req.headers.cookie || '').split(';').map((c) => c.trim());
   const unlocked = !PASSCODE || cookies.includes(`${UNLOCK}=ok`);
 
-  if (url.pathname === '/api/session') {
-    json(200, { passcodeRequired: !!PASSCODE, unlocked, device: 'Mock phone', features: FEATURES });
+  // Which browser is this? An unknown or missing id gets a new LOCKED session (clearing the cookie escapes nothing).
+  let sid = null;
+  let sess = null;
+  let freshCookie = null;
+  if (idleEnabled()) {
+    sid = (cookies.find((c) => c.startsWith(`${BID_COOKIE}=`)) || '').slice(BID_COOKIE.length + 1);
+    sess = idleSessions.get(sid);
+    if (!sess) { sid = mintBid(true); sess = idleSessions.get(sid); freshCookie = `${BID_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Strict`; }
+    evalLocked(sess);
+  }
+  const send = (code, body, headers = {}) => send0(code, body, freshCookie ? { ...headers, 'Set-Cookie': freshCookie } : headers);
+  const json = (code, obj) => send(code, JSON.stringify(obj), { 'Content-Type': 'application/json' });
+
+  if (url.pathname.startsWith('/api/mock/phone/')) { // stands in for the phone's biometric prompt
+    const verb = url.pathname.split('/').pop();
+    const pend = [...idleRequests.entries()].filter(([, r]) => reqStatus(r) === 'pending');
+    if (!pend.length) { json(404, { error: 'nothing_pending' }); return true; }
+    const [id, r] = pend[pend.length - 1];
+    if (verb === 'approve') { r.status = 'approved'; const t = idleSessions.get(r.sid); if (t) { t.locked = false; t.last = Date.now(); t.pending = null; } }
+    else { r.status = 'denied'; const t = idleSessions.get(r.sid); if (t) t.pending = null; }
+    json(200, { ok: true, request: id, status: r.status });
     return true;
   }
+  if (url.pathname.startsWith('/api/lock/')) {
+    await readBody(req);
+    if (!sess) { json(200, { ok: true, enabled: false }); return true; }
+    const p = url.pathname;
+    if (p === '/api/lock/activity') { if (!sess.locked) sess.last = Date.now(); json(200, { ok: true, locked: sess.locked }); return true; }
+    if (p === '/api/lock/idle') { sess.locked = true; json(200, { ok: true, locked: true }); return true; }
+    if (p === '/api/lock/unlock') {
+      if (!sess.locked) { json(409, { error: 'not_locked' }); return true; }
+      const cur = sess.pending && idleRequests.get(sess.pending);
+      if (cur && reqStatus(cur) === 'pending') { json(200, { requestId: sess.pending, status: 'pending' }); return true; }
+      if (Date.now() - sess.lastAsk < 2000) { json(429, { error: 'too_soon' }); return true; }
+      const id = crypto.randomBytes(8).toString('hex');
+      idleRequests.set(id, { sid, at: Date.now(), status: 'pending' });
+      sess.pending = id; sess.lastAsk = Date.now();
+      console.log('[mock] unlock request', id, '-> POST /api/mock/phone/approve (or /deny) to answer');
+      json(200, { requestId: id, status: 'pending' });
+      return true;
+    }
+    if (p === '/api/lock/status') {
+      const id = url.searchParams.get('id');
+      if (!id) { json(200, { locked: sess.locked }); return true; }
+      const r = idleRequests.get(id);
+      if (!r || r.sid !== sid) { json(404, { error: 'unknown_request', locked: sess.locked }); return true; }
+      json(200, { status: reqStatus(r), locked: sess.locked });
+      return true;
+    }
+    json(404, { error: 'not_found' });
+    return true;
+  }
+
+  if (url.pathname === '/api/session') {
+    if (sess && sess.locked) { json(200, { passcodeRequired: !!PASSCODE, unlocked: false, idleLocked: true, idleLockMs: 0, device: '', features: {} }); return true; }
+    json(200, { passcodeRequired: !!PASSCODE, unlocked, idleLocked: false, idleLockMs: IDLE_MS, device: 'Mock phone', features: FEATURES });
+    return true;
+  }
+  if (sess && sess.locked && url.pathname.startsWith('/api/')) { json(423, { error: 'idle_locked' }); return true; }
   if (url.pathname === '/api/login' && req.method === 'POST') {
     const raw = await readBody(req);
     if (Date.now() < fails.until) { json(429, { error: 'locked_out', retryAfterSec: Math.ceil((fails.until - Date.now()) / 1000) }); return true; }

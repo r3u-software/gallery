@@ -17,6 +17,7 @@ enum class Feature(val key: String) {
     CONTROL("control"),
     MEDIA("media"),
     AUTO_DISCONNECT("autoDisconnect"),
+    IDLE_LOCK("idlelock"),
 }
 
 fun interface FeatureFlags {
@@ -141,6 +142,8 @@ class Services(
     val mirrorInput: MirrorInput? = null,
     val passcode: PasscodeVerifier? = null,
     val pairing: PairingVerifier? = null,
+    /** Locks a browser after it has been idle; null = no idle lock at all. */
+    val idleLock: IdleLock? = null,
     val features: FeatureFlags = FeatureFlags { true },
     val deviceName: () -> String = { "Phone" },
     val wallpaper: WallpaperProvider? = null,

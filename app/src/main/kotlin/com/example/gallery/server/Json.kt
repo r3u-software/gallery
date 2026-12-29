@@ -79,8 +79,16 @@ object Json {
     fun clipboard(e: ClipboardEntry?): String =
         if (e == null) "{\"text\":null,\"time\":0}" else "{\"text\":${str(e.text)},\"time\":${e.time}}"
 
-    fun session(passcodeRequired: Boolean, unlocked: Boolean, device: String, flags: Map<String, Boolean>): String =
-        "{\"passcodeRequired\":$passcodeRequired,\"unlocked\":$unlocked,\"device\":${str(device)},\"features\":{" +
+    fun session(
+        passcodeRequired: Boolean,
+        unlocked: Boolean,
+        device: String,
+        flags: Map<String, Boolean>,
+        idleLocked: Boolean = false,
+        idleLockMs: Long = 0,
+    ): String =
+        "{\"passcodeRequired\":$passcodeRequired,\"unlocked\":$unlocked,\"idleLocked\":$idleLocked,\"idleLockMs\":$idleLockMs," +
+            "\"device\":${str(device)},\"features\":{" +
             flags.entries.joinToString(",") { "${str(it.key)}:${it.value}" } + "}}"
 
     private val ID_REGEX = Regex("\\d{1,18}")

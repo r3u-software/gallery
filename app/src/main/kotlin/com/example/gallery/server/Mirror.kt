@@ -6,7 +6,11 @@ import java.io.InputStream
  * Turns a [MirrorProvider]'s pictures into a multipart/x-mixed-replace (motion JPEG) body, which a browser
  * draws in a plain <img>. Blocks inside read() until the next picture is ready, and ends when mirroring stops.
  */
-class MjpegInputStream(private val source: MirrorProvider) : InputStream() {
+class MjpegInputStream(
+    private val source: MirrorProvider,
+    /** Return false to end the stream (the browser got locked). */
+    private val keepGoing: () -> Boolean = { true },
+) : InputStream() {
     private var buf = ByteArray(0)
     private var pos = 0
     private var seq = 0L
@@ -30,7 +34,7 @@ class MjpegInputStream(private val source: MirrorProvider) : InputStream() {
 
     private fun fill(): Boolean {
         while (!closed) {
-            if (!source.isActive()) {
+            if (!source.isActive() || !keepGoing()) {
                 closed = true
                 return false
             }

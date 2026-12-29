@@ -95,6 +95,7 @@ class GalleryService : Service() {
             mirror = MirrorHub,
             mirrorInput = MirrorControl,
             pairing = PairingHub.keys,
+            idleLock = UnlockHub.init(this),
             features = FeaturePrefs(this),
             alerts = BrowserAlertNotifier(applicationContext),
             idleTimeoutMs = { IdlePrefs(applicationContext).minutes * 60_000L },

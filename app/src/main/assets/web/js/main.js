@@ -2,6 +2,7 @@
 
 import { onUnauthorized, onLocked, onNetworkError, getSession, login, logout, getJSON, ApiError } from './api.js';
 import { shell } from './shell.js';
+import { initIdleLock, setIdleTimeout, showIdleLock } from './idlelock.js';
 import { plural } from './ui.js';
 import './keys.js';
 import { app as photos } from './apps/photos.js';
@@ -96,6 +97,21 @@ async function loadStatusBar() {
   }
 }
 
+// ---------------------------------------------------------------- idle lock
+
+initIdleLock({
+  // The phone approved this browser: load the session again and carry on where we were.
+  onUnlocked: async () => {
+    try {
+      state.session = await getSession();
+      setIdleTimeout(state.session.idleLockMs || 0);
+      start(state.session);
+    } catch { /* a 401 or network error already showed its own message */ }
+  },
+  // Looking at the phone's screen in the Screen view counts as being active.
+  watching: () => shell.active?.id === 'mirror' && !$('mirrorStage').hidden,
+});
+
 // ---------------------------------------------------------------- boot
 
 function start(session) {
@@ -127,6 +143,11 @@ function start(session) {
     return; // a 401 already showed "Session ended"; a network error showed the help dialog
   }
   state.session = session;
+  if (session.idleLocked) {
+    showIdleLock();
+    return;
+  }
+  setIdleTimeout(session.idleLockMs || 0);
   if (session.passcodeRequired && !session.unlocked) {
     showLock();
     return;

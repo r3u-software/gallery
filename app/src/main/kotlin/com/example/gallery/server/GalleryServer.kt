@@ -67,7 +67,7 @@ class GalleryServer(
                 if (!tokenMatches(supplied)) return unauthorized()
                 activity.touch()
                 announce("link:${session.remoteIpAddress ?: "unknown"}", null)
-                return redirectWithCookie()
+                return redirectWithCookie(session)
             }
         }
 
@@ -89,13 +89,23 @@ class GalleryServer(
         }
         activity.touch()
 
-        return if (uri.startsWith("/api/")) api(session, uri, method) else staticFile(uri, method)
+        // Idle lock: which browser is this, and is it locked? An unknown browser gets a new, locked session.
+        val lock = services.idleLock?.takeIf { it.isEnabled() }
+        val access = lock?.resolve(browserId(session))
+        val response = if (uri.startsWith("/api/")) api(session, uri, method, access) else staticFile(uri, method)
+        if (access != null && access.created) response.addHeader("Set-Cookie", sessionCookie(access.sid))
+        return response
     }
 
-    private fun api(session: IHTTPSession, uri: String, method: Method): Response {
+    private fun api(session: IHTTPSession, uri: String, method: Method, access: IdleLock.Access?): Response {
         drainBody(session) // consume any request body up front; handlers reuse the parsed result
+        val lock = services.idleLock
+        // The unlock-request endpoints are the only API a locked browser may use (besides /api/session).
+        if (uri.startsWith("/api/lock/")) return lockApi(session, uri, method, lock, access)
         // Session / login endpoints work with the token cookie alone.
-        if (uri == "/api/session" && method == Method.GET) return sessionInfo(session)
+        if (uri == "/api/session" && method == Method.GET) return sessionInfo(session, access)
+        // 423 + idle_locked: the page shows its "Locked" card. Nothing else gets through, so removing the card gains nothing.
+        if (access != null && access.locked) return json(LOCKED, "{\"error\":\"idle_locked\"}")
         if (uri == "/api/login" && method == Method.POST) return login(session)
         if (uri == "/api/logout" && method == Method.POST) {
             drainBody(session)
@@ -242,10 +252,46 @@ class GalleryServer(
 
     private fun passcodeRequired(): Boolean = services.passcode?.required == true
 
-    private fun sessionInfo(session: IHTTPSession): Response {
+    private fun sessionInfo(session: IHTTPSession, access: IdleLock.Access?): Response {
+        if (access != null && access.locked) {
+            // Nothing about the phone is shown to a locked browser.
+            return json(Status.OK, Json.session(passcodeRequired(), false, "", emptyMap(), idleLocked = true))
+        }
         val flags = Feature.values().associate { it.key to services.features.isEnabled(it) }
         val unlocked = !passcodeRequired() || hasUnlockCookie(session)
-        return json(Status.OK, Json.session(passcodeRequired(), unlocked, services.deviceName(), flags))
+        val idleMs = if (access != null) services.idleLock?.timeoutMs() ?: 0L else 0L
+        return json(Status.OK, Json.session(passcodeRequired(), unlocked, services.deviceName(), flags, idleLockMs = idleMs))
+    }
+
+    /** The lock endpoints under /api/lock: activity heartbeat, "I went idle", unlock request, unlock request status. */
+    private fun lockApi(session: IHTTPSession, uri: String, method: Method, lock: IdleLock?, access: IdleLock.Access?): Response {
+        if (lock == null || access == null) return json(Status.OK, "{\"ok\":true,\"enabled\":false}")
+        val sid = access.sid
+        when {
+            uri == "/api/lock/activity" && method == Method.POST -> {
+                lock.activity(sid)
+                return json(Status.OK, "{\"ok\":true,\"locked\":${lock.isLocked(sid)}}")
+            }
+            uri == "/api/lock/idle" && method == Method.POST -> {
+                lock.idle(sid)
+                return json(Status.OK, "{\"ok\":true,\"locked\":true}")
+            }
+            uri == "/api/lock/unlock" && method == Method.POST -> {
+                val out = lock.requestUnlock(sid)
+                val id = out.requestId
+                if (id != null) return json(Status.OK, "{\"requestId\":${Json.str(id)},\"status\":\"pending\"}")
+                val code = if (out.error == "too_soon") TOO_MANY else Status.CONFLICT
+                return json(code, "{\"error\":${Json.str(out.error ?: "failed")}}")
+            }
+            uri == "/api/lock/status" && method == Method.GET -> {
+                val id = session.parameters["id"]?.firstOrNull()
+                val locked = lock.isLocked(sid)
+                if (id == null) return json(Status.OK, "{\"locked\":$locked}")
+                val st = lock.status(sid, id) ?: return json(Status.NOT_FOUND, "{\"error\":\"unknown_request\",\"locked\":$locked}")
+                return json(Status.OK, "{\"status\":\"${st.key}\",\"locked\":$locked}")
+            }
+        }
+        return notFound()
     }
 
     private fun login(session: IHTTPSession): Response {
@@ -287,9 +333,9 @@ class GalleryServer(
             pairLimiter.recordSuccess(ip)
             activity.touch()
             announce(PairingHash.sha256Hex(key), PairingHash.sha256Hex(key))
-            val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken" else "$COOKIE_NAME=$token"
+            val cookie = if (unlock) "$UNLOCK_COOKIE=$unlockToken; Path=/; HttpOnly; SameSite=Strict" else sessionCookie(newBrowserId(session))
             return json(Status.OK, "{\"ok\":true}").apply {
-                addHeader("Set-Cookie", "$cookie; Path=/; HttpOnly; SameSite=Strict")
+                addHeader("Set-Cookie", cookie)
                 addHeader("Referrer-Policy", "no-referrer")
             }
         }
@@ -397,7 +443,9 @@ class GalleryServer(
         if (uri == "/api/mirror/stream" && method == Method.GET) {
             val p = services.mirror ?: return unavailable()
             if (!p.isActive()) return json(Status.CONFLICT, "{\"error\":\"not_active\"}")
-            return newChunkedResponse(Status.OK, "multipart/x-mixed-replace; boundary=frame", MjpegInputStream(p)).apply {
+            val sid = services.idleLock?.takeIf { it.isEnabled() }?.let { lock -> browserId(session)?.let { id -> lock to id } }
+            val keepGoing: () -> Boolean = if (sid == null) ({ true }) else ({ !sid.first.isLocked(sid.second) })
+            return newChunkedResponse(Status.OK, "multipart/x-mixed-replace; boundary=frame", MjpegInputStream(p, keepGoing)).apply {
                 addHeader("Cache-Control", "no-store")
             }
         }
@@ -620,13 +668,24 @@ class GalleryServer(
         return null
     }
 
+    // The session cookie is "<token>" or "<token>.<browser id>". The id tells browsers apart for the idle lock.
     private fun hasValidCookie(session: IHTTPSession): Boolean =
-        cookieValue(session, COOKIE_NAME)?.let { constantTimeEquals(it, token) } == true
+        cookieValue(session, COOKIE_NAME)?.substringBefore('.')?.let { constantTimeEquals(it, token) } == true
 
-    private fun redirectWithCookie(): Response {
+    private fun browserId(session: IHTTPSession): String? =
+        cookieValue(session, COOKIE_NAME)?.substringAfter('.', "")?.takeIf { it.isNotEmpty() && IdleLock.looksLikeId(it) }
+
+    /** The id for a browser that just proved it has the link or pairing key: keep its own when the lock knows it. */
+    private fun newBrowserId(session: IHTTPSession): String? =
+        services.idleLock?.takeIf { it.isEnabled() }?.open(browserId(session))?.sid
+
+    private fun sessionCookie(browserId: String?): String =
+        "$COOKIE_NAME=$token${if (browserId != null) ".$browserId" else ""}; Path=/; HttpOnly; SameSite=Strict"
+
+    private fun redirectWithCookie(session: IHTTPSession): Response {
         val r = newFixedLengthResponse(Status.REDIRECT_SEE_OTHER, "text/plain", "")
         r.addHeader("Location", "/")
-        r.addHeader("Set-Cookie", "$COOKIE_NAME=$token; Path=/; HttpOnly; SameSite=Strict")
+        r.addHeader("Set-Cookie", sessionCookie(newBrowserId(session)))
         r.addHeader("Cache-Control", "no-store")
         r.addHeader("Referrer-Policy", "no-referrer")
         return r
