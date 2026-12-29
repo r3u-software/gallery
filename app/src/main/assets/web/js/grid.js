@@ -88,6 +88,7 @@ export class Grid {
     this.root.style.height = `${this.layout.height}px`;
     // Existing nodes are kept and repositioned by render(); stale ones are dropped there.
     this.render();
+    this.onLayout?.();
   }
 
   schedule() {
@@ -325,6 +326,11 @@ export class Grid {
   setScale(scale) {
     this.scale = Math.max(0.6, Math.min(1.8, scale));
     this.relayout();
+  }
+
+  /** Scrolls so the grid's `y` is at the top of the screen, just under the sticky bar. */
+  scrollToY(y) {
+    this.scroller.scrollTo({ top: Math.max(0, this.rootOffset() + y - 8) });
   }
 
   scrollToIndex(idx, center = false) {

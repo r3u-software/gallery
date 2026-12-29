@@ -3,6 +3,7 @@
 import { fetchPage, fetchAlbums, requestTrash, trashStatus, downloadIds, ApiError } from '../api.js';
 import { dayKey } from '../layout.js';
 import { Grid } from '../grid.js';
+import { Timeline } from '../timeline.js';
 import { Viewer } from '../viewer.js';
 import { Review } from '../review.js';
 import { Duplicates } from '../duplicates.js';
@@ -279,6 +280,7 @@ export const app = {
       onActivate: handleActivate,
       onSelectRange: (from, to) => selectRange(from, to - 1, true),
     }, $('contentArea'));
+    new Timeline(grid, $('contentArea'), $('grid'));
 
     viewer = new Viewer({
       getItems: () => S.items,
