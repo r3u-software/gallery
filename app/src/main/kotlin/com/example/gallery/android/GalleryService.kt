@@ -96,6 +96,7 @@ class GalleryService : Service() {
             pairing = PairingHub.keys,
             features = FeaturePrefs(this),
             deviceName = { deviceName(this) },
+            wallpaper = WallpaperProviderImpl(this),
         )
         val cat = PhotoCatalog { store.loadAll() }
         catalog = cat

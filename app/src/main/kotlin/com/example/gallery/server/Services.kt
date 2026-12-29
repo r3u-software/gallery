@@ -29,6 +29,10 @@ data class DeviceStatus(
     val charging: Boolean,
     val storageFreeBytes: Long,
     val storageTotalBytes: Long,
+    /** "wifi", "hotspot", "ethernet", "mobile" or "none". Never an address, SSID or carrier name. */
+    val connection: String = "",
+    /** Seconds since the phone's sharing service started. */
+    val uptimeSeconds: Long = 0,
 )
 
 data class NotificationItem(
@@ -51,6 +55,14 @@ data class ClipboardEntry(val text: String, val time: Long)
 
 interface StatusProvider {
     fun status(): DeviceStatus
+}
+
+/**
+ * The phone's current wallpaper as a small JPEG. Null whenever it cannot be read (permission, live wallpaper,
+ * no wallpaper set, low memory): the web page then shows a generated gradient instead.
+ */
+fun interface WallpaperProvider {
+    fun jpeg(maxEdge: Int): ByteArray?
 }
 
 interface NotificationsProvider {
@@ -128,6 +140,7 @@ class Services(
     val pairing: PairingVerifier? = null,
     val features: FeatureFlags = FeatureFlags { true },
     val deviceName: () -> String = { "Phone" },
+    val wallpaper: WallpaperProvider? = null,
 )
 
 /**

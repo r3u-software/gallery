@@ -185,7 +185,33 @@
         <!-- Phone -->
         <section class="view" id="view-phone" hidden aria-label="Phone">
           <div class="ctitle"><h1 id="deviceName">Phone</h1><span class="muted" id="deviceModel"></span></div>
-          <div class="status-grid" id="statusGrid"></div>
+          <div class="ph-hero" id="phHero">
+            <div class="ph-stage">
+              <div class="ph-device" id="phDevice" role="img" aria-label="Preview of your phone's wallpaper with the time and battery">
+                <div class="ph-btn ph-btn-a"></div><div class="ph-btn ph-btn-b"></div>
+                <div class="ph-screen" id="phScreen">
+                  <img class="ph-wall" id="phWall" alt="" hidden>
+                  <div class="ph-scrim"></div>
+                  <div class="ph-sbar">
+                    <span class="ph-time" id="phTimeSm">9:41</span>
+                    <span class="ph-cam"></span>
+                    <span class="ph-sys" id="phSys"></span>
+                  </div>
+                  <div class="ph-lock">
+                    <div class="ph-clock" id="phClock">9:41</div>
+                    <div class="ph-date" id="phDate"></div>
+                  </div>
+                  <span class="ph-hint" id="phHint" hidden>Wallpaper unavailable</span>
+                  <span class="ph-home"></span>
+                </div>
+              </div>
+              <p class="muted ph-note">Only your wallpaper can be shown here, not your app icons or home screen layout.</p>
+            </div>
+            <div class="ph-side">
+              <div class="status-grid" id="statusGrid"></div>
+              <div class="ph-tiles" id="phTiles"></div>
+            </div>
+          </div>
           <div class="find" id="findCard">
             <div><h3>Find my phone</h3><p class="muted">Rings at full volume for up to a minute.</p></div>
             <button type="button" class="btn" id="findBtn">Ring phone</button>

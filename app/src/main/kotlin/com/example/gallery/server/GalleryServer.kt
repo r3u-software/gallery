@@ -310,7 +310,7 @@ class GalleryServer(
         uri.startsWith("/api/sms") -> Feature.MESSAGES
         uri == "/api/contacts" -> Feature.CONTACTS
         uri.startsWith("/api/files") || uri.startsWith("/api/clipboard") -> Feature.FILES
-        uri == "/api/status" -> Feature.STATUS
+        uri == "/api/status" || uri == "/api/wallpaper" -> Feature.STATUS
         uri.startsWith("/api/find") || uri == "/api/open" -> Feature.FIND
         uri.startsWith("/api/backup") -> Feature.BACKUP
         uri == "/api/mirror/input" -> Feature.CONTROL
@@ -368,6 +368,14 @@ class GalleryServer(
             return newChunkedResponse(Status.OK, "multipart/x-mixed-replace; boundary=frame", MjpegInputStream(p)).apply {
                 addHeader("Cache-Control", "no-store")
             }
+        }
+        if (uri == "/api/wallpaper" && method == Method.GET) {
+            val p = services.wallpaper ?: return unavailable()
+            val bytes = try { p.jpeg(WALLPAPER_MAX_EDGE) } catch (_: Throwable) { null }
+            if (bytes == null || bytes.isEmpty()) {
+                return newFixedLengthResponse(Status.NO_CONTENT, "image/jpeg", "").apply { addHeader("Cache-Control", "no-store") }
+            }
+            return bytesResponse("image/jpeg", bytes).apply { addHeader("Cache-Control", "private, max-age=60") }
         }
         if (uri == "/api/status" && method == Method.GET) {
             val p = services.status ?: return unavailable()
@@ -690,6 +698,8 @@ class GalleryServer(
 
         private const val MAX_IDS = 5000
         private val PHOTO_ROUTE = Regex("^/api/photos/(\\d{1,18})/(thumb|full|download)$")
+
+        const val WALLPAPER_MAX_EDGE = 720
 
         private const val CSP =
             "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +

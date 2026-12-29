@@ -54,6 +54,8 @@ const contacts = [
 const backup = { url: '', secret: '', photos: true, videos: true, wifiOnly: true };
 const backupSettings = () => ({ configured: !!(backup.url && backup.secret), urlHint: backup.url ? '…' + backup.url.slice(-14) : '', photos: backup.photos, videos: backup.videos, wifiOnly: backup.wifiOnly, builtIn: !!process.env.BACKUP_BUILTIN });
 
+const WALLPAPER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 760"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2b64"/><stop offset="0.55" stop-color="#7b4397"/><stop offset="1" stop-color="#f8a06b"/></linearGradient></defs><rect width="360" height="760" fill="url(#g)"/><circle cx="250" cy="520" r="90" fill="#ffd8a8" opacity="0.85"/><path d="M0 600 Q90 520 180 600 T360 580 V760 H0Z" fill="#1a1233" opacity="0.8"/></svg>';
+
 const readBody = (req) => new Promise((res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => res(b)); });
 const field = (raw, k) => { try { return JSON.parse(raw)[k]; } catch { return undefined; } };
 
@@ -62,7 +64,7 @@ const featureOf = (p) =>
     : p.startsWith('/api/sms') ? 'messages'
       : p === '/api/contacts' ? 'contacts'
       : p.startsWith('/api/files') || p.startsWith('/api/clipboard') ? 'files'
-        : p === '/api/status' ? 'status'
+        : p === '/api/status' || p === '/api/wallpaper' ? 'status'
           : p.startsWith('/api/find') || p === '/api/open' ? 'find'
             : p.startsWith('/api/backup') ? 'backup'
             : p === '/api/mirror/input' ? 'control'
@@ -151,7 +153,14 @@ export async function handlePhase1(req, url, send, json, res) {
     return true;
   }
   if (p === '/api/status') {
-    json(200, { name: 'Mock phone', model: 'Pixel 8', androidVersion: '14', batteryPercent: 53, charging: true, storageFreeBytes: 41e9, storageTotalBytes: 128e9 });
+    json(200, { name: 'Mock phone', model: 'Pixel 8', androidVersion: '14', batteryPercent: 53, charging: true, storageFreeBytes: 41e9, storageTotalBytes: 128e9, connection: process.env.CONN || 'wifi', uptimeSeconds: Math.floor(process.uptime()) + 3720 });
+    return true;
+  }
+  if (p === '/api/wallpaper') {
+    if (process.env.WALLPAPER === '0') { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); return true; }
+    // Placeholder wallpaper: a generated SVG (no binary in the repo). The real phone sends a JPEG.
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'private, max-age=60' });
+    res.end(WALLPAPER_SVG);
     return true;
   }
   if (p === '/api/notifications' && req.method === 'GET') { json(200, { connected: true, items: notifs }); return true; }
